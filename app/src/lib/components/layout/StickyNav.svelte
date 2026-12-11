@@ -75,13 +75,10 @@
 
 <style>
 	nav {
-		position: sticky;
-		bottom: 0;
-		left: 0;
-		width: 100%;
+		flex-shrink: 0;
 		background-color: var(--color-background-secondary);
-		z-index: 1000;
 		box-shadow: var(--box-shadow);
+		padding-bottom: env(safe-area-inset-bottom);
 	}
 	.sticky-nav-buttons {
 		display: flex;
