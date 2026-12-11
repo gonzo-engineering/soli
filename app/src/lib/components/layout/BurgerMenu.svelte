@@ -15,7 +15,7 @@
 		{
 			section: 'My library',
 			links: [
-				{ href: '/me/collections', label: 'Collections' },
+				{ href: '/me/collection', label: 'Collection' },
 				{ href: '/me/mixtapes', label: 'Mixtapes' },
 				{ href: '/me/liked-tracks', label: 'Liked tracks' }
 			]
@@ -39,7 +39,7 @@
 					{#each section.links as link}
 						<li>
 							<a href={link.href} onclick={() => (menuIsOpen = !menuIsOpen)}>
-								{#if link.label === 'Collections'}
+								{#if link.label === 'Collection'}
 									<span class="icon"><Icon key="vinyl" /></span>
 								{:else if link.label === 'Mixtapes'}
 									<span class="icon"><Icon key="cassette" /></span>

@@ -27,6 +27,7 @@ export const TABLES = {
 	payouts: 'payouts',
 	betaUsers: 'beta-users',
 	likedTracks: 'liked_tracks',
+	likedReleases: 'liked_releases',
 	followedArtists: 'followed_artists',
 	collections: 'collections',
 	collectionReleases: 'collection_releases',

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ButtonWrapper, Icon, PopupWrapper } from '@soli/shared/components';
+	import { ButtonWrapper } from '@soli/shared/components';
 	import { formatReleaseType } from '@soli/shared/utils';
 	import type { ReleaseHydrated } from '@soli/shared/types';
 
@@ -7,7 +7,7 @@
 	import TracksTable from '$lib/components/releases/TracksTable.svelte';
 	import { userState, type UserData } from '$lib/global/state.svelte';
 	import TagsGrid from '$lib/components/tags/TagsGrid.svelte';
-	import ReleaseCollectionsMenu from '$lib/components/releases/ReleaseCollectionsMenu.svelte';
+	import ReleaseLikeButton from '$lib/components/releases/ReleaseLikeButton.svelte';
 	import BreadcrumbLinks from '$lib/components/layout/BreadcrumbLinks.svelte';
 	import { setActiveSong } from '$lib/utils/audio-playback';
 	import ReleaseArtwork from '$lib/components/ReleaseArtwork.svelte';
@@ -21,7 +21,6 @@
 	} = $props();
 
 	let release = $derived(data.release);
-	let popupMenuOpen = $state(false);
 
 	let isUpcoming = $derived(new Date(release.release_date) > new Date());
 </script>
@@ -50,12 +49,7 @@
 			</div>
 		</div>
 		{#if data.profileData}
-			<ButtonWrapper
-				label="View collections"
-				onClickFunction={() => (popupMenuOpen = !popupMenuOpen)}
-			>
-				<Icon key="albums" size={50} />
-			</ButtonWrapper>
+			<ReleaseLikeButton releaseId={release.id} likedReleases={data.likedReleases} />
 		{/if}
 	</div>
 
@@ -116,12 +110,6 @@
 		<TagsGrid slugs={release.genres ?? []} type="genres" />
 	</div>
 </div>
-
-{#if popupMenuOpen}
-	<PopupWrapper bind:popupMenuOpen>
-		<ReleaseCollectionsMenu {release} collections={data.collections} />
-	</PopupWrapper>
-{/if}
 
 <style>
 	.release-summary-card {
