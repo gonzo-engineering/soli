@@ -3,7 +3,7 @@
 	import '@soli/shared/styles/global.css';
 
 	import { page } from '$app/state';
-	import { invalidate } from '$app/navigation';
+	import { invalidate, afterNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import Header from '$lib/components/layout/Header.svelte';
 	import Footer from '$lib/components/layout/Footer.svelte';
@@ -20,6 +20,7 @@
 
 	let menuIsOpen = $state(false);
 	let searchIsOpen = $state(false);
+	let scrollEl = $state();
 
 	onMount(() => {
 		const { data } = supabase.auth.onAuthStateChange((_, newSession) => {
@@ -28,6 +29,11 @@
 			}
 		});
 		return () => data.subscription.unsubscribe();
+	});
+
+	// The window no longer scrolls, so reset the scroll container on navigation
+	afterNavigate(({ type }) => {
+		if (type !== 'popstate') scrollEl?.scrollTo(0, 0);
 	});
 
 	// Reset search when page changes
@@ -54,44 +60,65 @@
 	{/key}
 </svelte:head>
 
-{#if menuIsOpen || searchIsOpen}
-	<div class="menu">
-		<Header bind:menuIsOpen {userIsLoggedIn} />
-		{#if menuIsOpen}
-			<BurgerMenu bind:menuIsOpen {session} />
-		{:else if searchIsOpen}
-			<SearchMenu bind:searchIsOpen />
+<div class="app">
+	<div class="content">
+		<div class="scroll" bind:this={scrollEl}>
+			<Header bind:menuIsOpen {userIsLoggedIn} />
+			<main>
+				{@render children()}
+			</main>
+			<Footer />
+		</div>
+
+		{#if menuIsOpen || searchIsOpen}
+			<div class="menu">
+				<Header bind:menuIsOpen {userIsLoggedIn} />
+				{#if menuIsOpen}
+					<BurgerMenu bind:menuIsOpen {session} />
+				{:else if searchIsOpen}
+					<SearchMenu bind:searchIsOpen />
+				{/if}
+			</div>
 		{/if}
 	</div>
-{:else}
-	<Header bind:menuIsOpen {userIsLoggedIn} />
-{/if}
-<main>
-	{@render children()}
-</main>
-<Footer />
 
-{#if data.session?.user.id && data.profileData}
-	<StickyNav
-		bind:searchIsOpen
-		userId={data.session?.user.id}
-		userProfileData={data.profileData}
-		userLikedTracks={data.likedTracks}
-		userLinkedArtists={data.linkedArtists}
-	/>
-{/if}
+	{#if data.session?.user.id && data.profileData}
+		<StickyNav
+			bind:searchIsOpen
+			userId={data.session?.user.id}
+			userProfileData={data.profileData}
+			userLikedTracks={data.likedTracks}
+			userLinkedArtists={data.linkedArtists}
+		/>
+	{/if}
+</div>
 
 <style>
+	.app {
+		height: 100dvh;
+		display: flex;
+		flex-direction: column;
+	}
+	.content {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+	}
+	.scroll {
+		height: 100%;
+		overflow-y: auto;
+		display: flex;
+		flex-direction: column;
+	}
 	main {
+		flex: 1;
 		margin: 2rem 1rem;
 	}
 	.menu {
-		position: fixed;
-		top: 0;
-		left: 0;
-		width: 100vw;
-		height: 100vh;
+		position: absolute;
+		inset: 0;
+		overflow-y: auto;
 		background-color: var(--color-background);
-		z-index: 1000;
+		z-index: 10;
 	}
 </style>
