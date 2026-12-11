@@ -100,11 +100,18 @@ export function createApiClient({
 			profile: (id: string) => get<Listener>(`/users/${id}`),
 			collections: (id: string) => get<CollectionHydrated[]>(`/users/${id}/collections`),
 			likes: (id: string) => get<TrackHydrated[]>(`/users/${id}/likes`),
+			likedReleases: (id: string) => get<ReleaseHydrated[]>(`/users/${id}/liked-releases`),
 			following: (id: string) => get<string[]>(`/users/${id}/following`),
 			mixtapes: (id: string) => get<MixtapeHydrated[]>(`/users/${id}/mixtapes`),
 			artists: (id: string) => get<ArtistHydrated[]>(`/users/${id}/artists`),
 			labels: (id: string) => get<LabelHydrated[]>(`/users/${id}/labels`)
 		},
+
+		// Listener writes
+		setLikedRelease: (userId: string, releaseId: string, addOrRemove: 'add' | 'remove') =>
+			send(addOrRemove === 'remove' ? 'DELETE' : 'POST', `/users/${userId}/liked-releases`, {
+				releaseId
+			}),
 
 		// Dashboard writes
 		createRelease: (body: FormData) => send('POST', '/releases', body),

@@ -30,7 +30,7 @@
 	const isActive = (path: string) => page.url.pathname.startsWith(path);
 
 	const navLinks: { sectionRoot: string; icon: IconKey; label: string }[] = [
-		{ sectionRoot: '/me/collections', icon: 'vinyl', label: 'Collections' },
+		{ sectionRoot: '/me/collection', icon: 'vinyl', label: 'Collection' },
 		{ sectionRoot: '/me/mixtapes', icon: 'cassette', label: 'Mixtapes' }
 	];
 </script>
