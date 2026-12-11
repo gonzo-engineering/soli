@@ -27,7 +27,12 @@
 			: null
 	);
 
-	const isActive = (path: string) => page.url.pathname.startsWith(path);
+	const isActive = (path: string) => {
+		if (path === '/') {
+			return page.url.pathname === '/';
+		}
+		return page.url.pathname.startsWith(path);
+	};
 
 	const navLinks: { sectionRoot: string; icon: IconKey; label: string }[] = [
 		{ sectionRoot: '/me/collections', icon: 'vinyl', label: 'Collections' },
@@ -49,6 +54,15 @@
 		/>
 	{/if}
 	<div class="sticky-nav-buttons">
+		<div class="button" class:active={isActive('/')}>
+			<a href="/" aria-label="Home">
+				<Icon
+					key="soliLogo"
+					size={32}
+					color={isActive('/') ? 'var(--color-background)' : 'var(--color-text)'}
+				/>
+			</a>
+		</div>
 		<div class="button" class:active={searchIsOpen}>
 			<ButtonWrapper onClickFunction={() => (searchIsOpen = !searchIsOpen)} label="Search">
 				<Icon
