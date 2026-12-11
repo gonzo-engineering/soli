@@ -1,14 +1,10 @@
-import { API_BASE } from '$lib/global/config';
-import type { PostgrestResponse } from '@supabase/supabase-js';
-import type { MixtapeHydrated } from '@soli/shared/types';
+import { createApi } from '$lib/utils/api';
 import { error } from '@sveltejs/kit';
 
 export const load = async ({ fetch, params }) => {
-	const mixtape: PostgrestResponse<MixtapeHydrated> = await fetch(
-		`${API_BASE}/mixtapes/${params.slug}`
-	).then((res) => res.json());
+	const mixtape = await createApi(fetch).mixtape(params.slug);
 
-	if (mixtape.error) error(404, 'Mixtape not found');
+	if (!mixtape) error(404, 'Mixtape not found');
 
 	return {
 		mixtape

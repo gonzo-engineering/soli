@@ -1,14 +1,10 @@
-import { API_BASE } from '$lib/global/config';
+import { createApi } from '$lib/utils/api';
 import { error } from '@sveltejs/kit';
-import type { ReleaseHydrated } from '@soli/shared/types';
-import type { PostgrestResponse } from '@supabase/supabase-js';
 
 export const load = async ({ fetch, params }) => {
-	const release: PostgrestResponse<ReleaseHydrated> = await fetch(
-		`${API_BASE}/releases/${params.slug}`
-	).then((res) => res.json());
+	const release = await createApi(fetch).release(params.slug);
 
-	if (release.error) error(404, 'Release not found');
+	if (!release) error(404, 'Release not found');
 
 	return {
 		release
