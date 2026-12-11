@@ -1,5 +1,5 @@
 import { command, form } from '$app/server';
-import { API_BASE, DASHBOARD_BASE, REQUEST_HEADER_BOILERPLATE } from '$lib/config';
+import { createApi } from '$lib/server/api';
 import * as z from 'zod';
 
 const AddReleaseForm = z.object({
@@ -41,13 +41,7 @@ export const addRelease = form(AddReleaseForm, async (data) => {
 	formData.append('releaseName', data.releaseName);
 	formData.append('releaseType', data.releaseType);
 	formData.append('releaseDate', data.releaseDate);
-	await fetch(`${API_BASE}/releases`, {
-		method: 'POST',
-		headers: {
-			origin: DASHBOARD_BASE
-		},
-		body: formData
-	});
+	await createApi().createRelease(formData);
 });
 
 export const editRelease = form(EditReleaseFormSchema, async (data) => {
@@ -59,11 +53,7 @@ export const editRelease = form(EditReleaseFormSchema, async (data) => {
 	if (data.releaseArtwork && data.releaseArtwork.size > 0) {
 		formData.append('releaseArtwork', data.releaseArtwork);
 	}
-	await fetch(`${API_BASE}/releases/${data.releaseId}`, {
-		method: 'PATCH',
-		headers: { origin: DASHBOARD_BASE },
-		body: formData
-	});
+	await createApi().updateRelease(data.releaseId, formData);
 });
 
 export const uploadTrack = form(UploadTrackForm, async (data) => {
@@ -75,21 +65,11 @@ export const uploadTrack = form(UploadTrackForm, async (data) => {
 	if (data.artistGroup) {
 		formData.append('artistGroup', data.artistGroup);
 	}
-	await fetch(`${API_BASE}/tracks`, {
-		method: 'POST',
-		headers: {
-			origin: DASHBOARD_BASE
-		},
-		body: formData
-	});
+	await createApi().createTrack(formData);
 });
 
 export const addTrackToRelease = form(AddTrackToReleaseForm, async (data) => {
-	await fetch(`${API_BASE}/tracks`, {
-		method: 'PATCH',
-		headers: REQUEST_HEADER_BOILERPLATE,
-		body: JSON.stringify(data)
-	});
+	await createApi().addTrackToRelease(data);
 });
 
 const RemoveTrackFromReleaseSchema = z.object({
@@ -98,22 +78,13 @@ const RemoveTrackFromReleaseSchema = z.object({
 });
 
 export const removeTrackFromRelease = command(RemoveTrackFromReleaseSchema, async (data) => {
-	await fetch(`${API_BASE}/releases/${data.releaseId}/tracks/${data.trackId}`, {
-		method: 'DELETE',
-		headers: REQUEST_HEADER_BOILERPLATE
-	});
+	await createApi().removeTrackFromRelease(data.releaseId, data.trackId);
 });
 
 export const deleteTrack = command(z.string(), async (trackId) => {
-	await fetch(`${API_BASE}/tracks/${trackId}`, {
-		method: 'DELETE',
-		headers: REQUEST_HEADER_BOILERPLATE
-	});
+	await createApi().deleteTrack(trackId);
 });
 
 export const deleteRelease = command(z.string(), async (releaseId) => {
-	await fetch(`${API_BASE}/releases/${releaseId}`, {
-		method: 'DELETE',
-		headers: REQUEST_HEADER_BOILERPLATE
-	});
+	await createApi().deleteRelease(releaseId);
 });

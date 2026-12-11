@@ -6,38 +6,44 @@ import type {
 	MixtapeHydrated,
 	TrackHydrated
 } from '@soli/shared/types';
-import { API_BASE } from '$lib/global/config';
+import { createApi, type Api } from '$lib/utils/api';
 
-export const load: LayoutServerLoad = async ({ locals: { safeGetSession }, cookies, fetch }) => {
-	const { session, user } = await safeGetSession();
+const orElse = <T>(promise: Promise<T>, fallback: T) =>
+	promise.catch((err) => {
+		console.error(err);
+		return fallback;
+	});
 
-	let profileData: Listener | null = null;
-	let collections: CollectionHydrated[] = [];
-	let likedTracks: TrackHydrated[] = [];
-	let followedIDs: string[] = [];
-	let mixtapes: MixtapeHydrated[] = [];
-	let linkedArtists: ArtistHydrated[] = [];
+const loadUserData = async (api: Api, userId: string) => {
+	const [profileData, collections, likedTracks, followedArtists, mixtapes, linkedArtists] =
+		await Promise.all([
+			orElse<Listener | null>(api.user.profile(userId), null),
+			orElse<CollectionHydrated[]>(api.user.collections(userId), []),
+			orElse<TrackHydrated[]>(api.user.likes(userId), []),
+			orElse<string[]>(api.user.following(userId), []),
+			orElse<MixtapeHydrated[]>(api.user.mixtapes(userId), []),
+			orElse<ArtistHydrated[]>(api.user.artists(userId), [])
+		]);
 
-	const userId = session?.user.id;
+	return { profileData, collections, likedTracks, followedArtists, mixtapes, linkedArtists };
+};
 
-	if (session && userId) {
-		profileData = await fetch(`${API_BASE}/users/${userId}`).then((res) => res.json());
-		collections = await fetch(`${API_BASE}/users/${userId}/collections`).then((res) => res.json());
-		likedTracks = await fetch(`${API_BASE}/users/${userId}/likes`).then((res) => res.json());
-		followedIDs = await fetch(`${API_BASE}/users/${userId}/following`).then((res) => res.json());
-		mixtapes = await fetch(`${API_BASE}/users/${userId}/mixtapes`).then((res) => res.json());
-		linkedArtists = await fetch(`${API_BASE}/users/${userId}/artists`).then((res) => res.json());
-	}
+const noUserData = {
+	profileData: null as Listener | null,
+	collections: [] as CollectionHydrated[],
+	likedTracks: [] as TrackHydrated[],
+	followedArtists: [] as string[],
+	mixtapes: [] as MixtapeHydrated[],
+	linkedArtists: [] as ArtistHydrated[]
+};
+
+export const load: LayoutServerLoad = async ({ locals: { session, user }, cookies, fetch }) => {
+	const userData = session ? await loadUserData(createApi(fetch), session.user.id) : noUserData;
 
 	return {
 		session,
 		user,
-		profileData,
-		collections,
-		likedTracks,
-		mixtapes,
-		followedArtists: followedIDs,
-		linkedArtists,
+		...userData,
 		cookies: cookies.getAll()
 	};
 };
