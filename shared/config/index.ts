@@ -35,6 +35,8 @@ export const TABLES = {
 	artistsRich: 'artists_rich',
 	artistMembers: 'artist_members',
 	tracks: 'tracks',
+	trackKeys: 'track_keys',
+	playSessions: 'play_sessions',
 	tracksRich: 'tracks_hydrated',
 	releaseTracks: 'release_tracks',
 	releases: 'releases',

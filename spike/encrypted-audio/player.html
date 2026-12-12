@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Encrypted audio spike</title>
+		<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+	</head>
+	<body style="font-family: system-ui; max-width: 40rem; margin: 2rem auto; padding: 0 1rem">
+		<h1>Encrypted audio spike</h1>
+		<p id="status">Loading…</p>
+		<audio id="audio" controls style="width: 100%"></audio>
+		<p>
+			<button id="tamper">Fetch a segment directly (should be undecodable)</button>
+			<span id="tamper-out"></span>
+		</p>
+		<script>
+			const params = new URLSearchParams(location.search);
+			const track = params.get('track');
+			const src = params.get('src') ?? `/hls/${track}/index.m3u8`;
+			const status = document.getElementById('status');
+			const audio = document.getElementById('audio');
+
+			if (!track)
+				status.textContent = 'Add ?track=<trackId> (and optionally &src=<ipfs playlist url>)';
+			else if (Hls.isSupported()) {
+				const hls = new Hls();
+				hls.loadSource(src);
+				hls.attachMedia(audio);
+				hls.on(
+					Hls.Events.MANIFEST_PARSED,
+					() => (status.textContent = `Playlist loaded from ${src}`)
+				);
+				hls.on(Hls.Events.ERROR, (_, d) => (status.textContent = `Error: ${d.details}`));
+			} else status.textContent = 'hls.js not supported in this browser';
+
+			document.getElementById('tamper').onclick = async () => {
+				const seg = new URL(src, location.href).href.replace('index.m3u8', 'seg_000.ts');
+				const bytes = new Uint8Array(await (await fetch(seg)).arrayBuffer());
+				// Unencrypted MPEG-TS starts with sync byte 0x47. Ciphertext should not.
+				document.getElementById('tamper-out').textContent =
+					` first byte: 0x${bytes[0].toString(16)} (0x47 would mean unencrypted)`;
+			};
+		</script>
+	</body>
+</html>

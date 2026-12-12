@@ -18,6 +18,9 @@ interface UserState {
 	autoPlay: boolean;
 	activeMixtape: MixtapeHydrated | null;
 	activeStreamSessionId: string | null;
+	// True when the track plays from an encrypted HLS playlist (activeSongUrl) and is
+	// charged through a server play session. False for legacy signed-URL tracks.
+	activeSongEncrypted: boolean;
 }
 
 export interface UserData {
@@ -38,5 +41,6 @@ export const userState: UserState = $state({
 	activeSongIsPaused: false,
 	autoPlay: false,
 	activeMixtape: null,
-	activeStreamSessionId: null
+	activeStreamSessionId: null,
+	activeSongEncrypted: false
 });

@@ -3,8 +3,10 @@
 	import type { ArtistHydrated, ReleaseHydrated, Track, TrackHydrated } from '@soli/shared/types';
 	import { ButtonWrapper, Icon } from '@soli/shared/components';
 
+	import { page } from '$app/state';
+	import { API_BASE } from '$lib/global/config';
 	import { userState } from '$lib/global/state.svelte.js';
-	import { logStream } from '$lib/remote-functions/listening.remote';
+	import { commitPlay, logStream } from '$lib/remote-functions/listening.remote';
 	import { updateUserTokensBalance } from '$lib/remote-functions/user.remote';
 	import { makeImageLink } from '$lib/utils';
 	import { setActiveSong } from '$lib/utils/audio-playback';
@@ -74,6 +76,13 @@
 	};
 
 	const chargeForStreamAndLog = async (isFreebie: boolean) => {
+		// Encrypted tracks are charged by the server against the play session opened at the
+		// start. The server logs the stream and applies the price (artists' own tracks are free).
+		if (userState.activeSongEncrypted && userState.activeStreamSessionId) {
+			const result = await commitPlay(userState.activeStreamSessionId);
+			return { success: result.success };
+		}
+
 		if (isFreebie) {
 			const logResult = await logStream({
 				streamId: userState.activeStreamSessionId!,
@@ -121,6 +130,48 @@
 				}))
 			});
 		}
+	});
+
+	// Encrypted tracks: stream the HLS playlist from IPFS and fetch the key from the API.
+	$effect(() => {
+		if (!audioElement || !songUrl || !userState.activeSongEncrypted) return;
+		const element = audioElement;
+		const playSessionId = userState.activeStreamSessionId;
+		let hls: { destroy: () => void } | undefined;
+		let cancelled = false;
+
+		(async () => {
+			const { default: Hls } = await import('hls.js');
+			const {
+				data: { session }
+			} = await page.data.supabase.auth.getSession();
+			if (cancelled) return;
+			if (!Hls.isSupported() || !session || !playSessionId) {
+				console.error('Cannot play encrypted track in this browser');
+				return;
+			}
+
+			const instance = new Hls({
+				// Credentials go ONLY to the Soli API's key endpoint, never to the IPFS gateway.
+				xhrSetup: (xhr, url) => {
+					if (url.startsWith(`${API_BASE}/key/`)) {
+						xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`);
+						xhr.setRequestHeader('X-Play-Session', playSessionId);
+					}
+				}
+			});
+			instance.on(Hls.Events.ERROR, (_event, data) => {
+				if (data.fatal) console.error('Playback error:', data.type, data.details);
+			});
+			instance.loadSource(songUrl);
+			instance.attachMedia(element);
+			hls = instance;
+		})();
+
+		return () => {
+			cancelled = true;
+			hls?.destroy();
+		};
 	});
 
 	$effect(() => {
@@ -187,7 +238,7 @@
 			</div>
 			<audio
 				bind:this={audioElement}
-				src={songUrl}
+				src={userState.activeSongEncrypted ? undefined : songUrl}
 				bind:paused={userState.activeSongIsPaused}
 				ontimeupdate={onTimeUpdate}
 				class:hidden={!fullPage}
