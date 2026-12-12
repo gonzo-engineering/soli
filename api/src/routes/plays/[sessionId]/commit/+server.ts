@@ -1,6 +1,7 @@
 import { STREAM_THRESHOLD_SECONDS } from '@soli/shared/config';
 import { supabase } from '$lib/server/supabase';
-import { isUuid, requireUser } from '$lib/server/auth';
+import { isUuid } from '@soli/shared/utils';
+import { requireUser } from '$lib/server/auth';
 import { json, type RequestHandler } from '@sveltejs/kit';
 
 // Charge for a play and log the stream, atomically. The threshold is checked against

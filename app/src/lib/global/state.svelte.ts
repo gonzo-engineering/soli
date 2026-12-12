@@ -21,6 +21,8 @@ interface UserState {
 	// True when the track plays from an encrypted HLS playlist (activeSongUrl) and is
 	// charged through a server play session. False for legacy signed-URL tracks.
 	activeSongEncrypted: boolean;
+	// A message for the listener when a track could not be played. Shown by PlaybackError.
+	playbackError: string | null;
 }
 
 export interface UserData {
@@ -42,5 +44,6 @@ export const userState: UserState = $state({
 	autoPlay: false,
 	activeMixtape: null,
 	activeStreamSessionId: null,
-	activeSongEncrypted: false
+	activeSongEncrypted: false,
+	playbackError: null
 });

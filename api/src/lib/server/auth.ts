@@ -2,10 +2,6 @@ import { TABLES } from '@soli/shared/config';
 import { error } from '@sveltejs/kit';
 import { supabase } from './supabase';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (value: unknown): value is string =>
-	typeof value === 'string' && UUID.test(value);
-
 /**
  * Identify the caller from their Supabase access token (`Authorization: Bearer <jwt>`).
  * Supabase validates the token, so identity can't be claimed in a request body.

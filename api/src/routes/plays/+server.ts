@@ -1,6 +1,7 @@
 import { TABLES } from '@soli/shared/config';
 import { supabase } from '$lib/server/supabase';
-import { isUuid, requireUser } from '$lib/server/auth';
+import { isUuid } from '@soli/shared/utils';
+import { requireUser } from '$lib/server/auth';
 import { json, type RequestHandler } from '@sveltejs/kit';
 
 // Start a play: checks the track is playable and the listener can afford it.

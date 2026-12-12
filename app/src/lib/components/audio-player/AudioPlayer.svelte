@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { trackIdFromKeyUri } from '@soli/shared/audio';
 	import { STREAM_THRESHOLD_SECONDS } from '@soli/shared/config';
 	import type { ArtistHydrated, ReleaseHydrated, Track, TrackHydrated } from '@soli/shared/types';
 	import { ButtonWrapper, Icon } from '@soli/shared/components';
+	import { isUuid } from '@soli/shared/utils';
 
 	import { page } from '$app/state';
 	import { API_BASE } from '$lib/global/config';
@@ -9,7 +11,7 @@
 	import { commitPlay, logStream } from '$lib/remote-functions/listening.remote';
 	import { updateUserTokensBalance } from '$lib/remote-functions/user.remote';
 	import { makeImageLink } from '$lib/utils';
-	import { setActiveSong } from '$lib/utils/audio-playback';
+	import { setActiveSong, stopPlayback } from '$lib/utils/audio-playback';
 	import Logo from '../layout/Logo.svelte';
 	import TrackLikeButton from '../releases/TrackLikeButton.svelte';
 	import { fade, slide } from 'svelte/transition';
@@ -132,7 +134,7 @@
 		}
 	});
 
-	// Encrypted tracks: stream the HLS playlist from IPFS and fetch the key from the API.
+	// Encrypted tracks: stream the HLS playlist from IPFS and fetch the key from the API
 	$effect(() => {
 		if (!audioElement || !songUrl || !userState.activeSongEncrypted) return;
 		const element = audioElement;
@@ -146,22 +148,37 @@
 				data: { session }
 			} = await page.data.supabase.auth.getSession();
 			if (cancelled) return;
-			if (!Hls.isSupported() || !session || !playSessionId) {
-				console.error('Cannot play encrypted track in this browser');
+			if (!session || !playSessionId) {
+				stopPlayback('You’re signed out. Sign in again to listen.');
+				return;
+			}
+			if (!Hls.isSupported()) {
+				stopPlayback(
+					'This browser can’t play this track yet. Try updating it, or use another browser.'
+				);
 				return;
 			}
 
 			const instance = new Hls({
+				// The playlist names its key as soli-key://<trackId>; point that at this app's API.
 				// Credentials go ONLY to the Soli API's key endpoint, never to the IPFS gateway.
 				xhrSetup: (xhr, url) => {
-					if (url.startsWith(`${API_BASE}/key/`)) {
-						xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`);
-						xhr.setRequestHeader('X-Play-Session', playSessionId);
-					}
+					const trackId = trackIdFromKeyUri(url);
+					if (!isUuid(trackId)) return;
+					xhr.open('GET', `${API_BASE}/key/${trackId}`, true);
+					xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`);
+					xhr.setRequestHeader('X-Play-Session', playSessionId);
 				}
 			});
 			instance.on(Hls.Events.ERROR, (_event, data) => {
-				if (data.fatal) console.error('Playback error:', data.type, data.details);
+				// Without the key nothing can be decrypted, so a failed key fetch is final even
+				// if hls.js would retry it
+				const keyFailed =
+					data.details === Hls.ErrorDetails.KEY_LOAD_ERROR ||
+					data.details === Hls.ErrorDetails.KEY_LOAD_TIMEOUT;
+				if (cancelled || !(data.fatal || keyFailed)) return;
+				console.error('Playback error:', data.type, data.details, data.response?.code);
+				stopPlayback({ details: data.details, responseCode: data.response?.code });
 			});
 			instance.loadSource(songUrl);
 			instance.attachMedia(element);

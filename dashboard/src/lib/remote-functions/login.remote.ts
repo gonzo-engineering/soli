@@ -1,4 +1,4 @@
-import { form, getRequestEvent, query } from '$app/server';
+import { command, form, getRequestEvent, query } from '$app/server';
 import * as z from 'zod';
 import { createApi } from '$lib/server/api';
 import { redirect } from '@sveltejs/kit';
@@ -80,4 +80,12 @@ export const signOut = query(async () => {
 	if (locals.session) {
 		await locals.supabase.auth.signOut();
 	}
+});
+
+// The signed-in user's access token, for calls the browser makes straight to the API (such as
+// track uploads). It comes from the server session, which is validated and refreshed on every
+// request, so unlike the browser client's own session it is always current.
+export const getApiAccessToken = command(async () => {
+	const { locals } = getRequestEvent();
+	return locals.session?.access_token ?? null;
 });
