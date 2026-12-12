@@ -1,15 +1,11 @@
-import { API_BASE } from '#lib/global/config.js';
+import { createApi } from '#lib/utils/api.js';
 import { error } from '@sveltejs/kit';
-import type { PostgrestResponse } from '@supabase/supabase-js';
-import type { Artist, Label, ReleaseHydrated } from '@soli/shared/types';
 
 export const load = async ({ fetch, params }) => {
-	const label: PostgrestResponse<Label> = await fetch(`${API_BASE}/labels/${params.slug}`).then(
-		(res) => res.json()
-	);
-	const artists: Artist[] = await fetch(`${API_BASE}/artists`).then((res) => res.json());
+	const api = createApi(fetch);
+	const [label, artists] = await Promise.all([api.label(params.slug), api.artists()]);
 
-	if (label.error) error(404, 'Label not found');
+	if (!label) error(404, 'Label not found');
 
 	return {
 		label,

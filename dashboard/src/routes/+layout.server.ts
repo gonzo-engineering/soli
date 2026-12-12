@@ -1,8 +1,7 @@
 import type { LayoutServerLoad } from './$types';
-import type { ArtistHydrated, LabelHydrated } from '@soli/shared/types';
-import { API_BASE, REQUEST_HEADER_BOILERPLATE } from '#lib/config.js';
+import { createApi } from '#lib/server/api.js';
 
-export const load: LayoutServerLoad = async ({ locals: { safeGetSession }, cookies }) => {
+export const load: LayoutServerLoad = async ({ locals: { safeGetSession }, cookies, fetch }) => {
 	const { session, user } = await safeGetSession();
 
 	if (!session || !user) {
@@ -16,23 +15,13 @@ export const load: LayoutServerLoad = async ({ locals: { safeGetSession }, cooki
 		};
 	}
 
-	const userID = session.user.id;
+	const api = createApi(fetch);
+	const [connectedArtists, connectedLabels] = await Promise.all([
+		api.user.artists(session.user.id),
+		api.user.labels(session.user.id)
+	]);
 
-	const connectedArtists: ArtistHydrated[] = await fetch(`${API_BASE}/users/${userID}/artists`, {
-		method: 'GET',
-		headers: REQUEST_HEADER_BOILERPLATE
-	}).then((res) => res.json());
-
-	connectedArtists.sort((a, b) => {
-		if (a.name < b.name) return -1;
-		if (a.name > b.name) return 1;
-		return 0;
-	});
-
-	const connectedLabels: LabelHydrated[] = await fetch(`${API_BASE}/users/${userID}/labels`, {
-		method: 'GET',
-		headers: REQUEST_HEADER_BOILERPLATE
-	}).then((res) => res.json());
+	connectedArtists.sort((a, b) => a.name.localeCompare(b.name));
 
 	return {
 		session,

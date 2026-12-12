@@ -2,9 +2,15 @@ import { form, query } from '$app/server';
 import { API_BASE, REQUEST_HEADER_BOILERPLATE } from '#lib/global/config.js';
 import * as z from 'zod';
 import { requireAuth } from './auth-check';
+import { createApi } from '#lib/utils/api.js';
 
 const ToggleLikedTrackForm = z.object({
 	trackId: z.string(),
+	addOrRemove: z.enum(['add', 'remove'])
+});
+
+const ToggleLikedReleaseForm = z.object({
+	releaseId: z.string(),
 	addOrRemove: z.enum(['add', 'remove'])
 });
 
@@ -23,6 +29,13 @@ export const toggleFollowedArtist = form(
 			headers: REQUEST_HEADER_BOILERPLATE,
 			body: JSON.stringify({ artistId: artistID })
 		});
+	}
+);
+
+export const toggleLikedRelease = form(
+	ToggleLikedReleaseForm,
+	async ({ releaseId, addOrRemove }) => {
+		await createApi(fetch).setLikedRelease(requireAuth().id, releaseId, addOrRemove);
 	}
 );
 

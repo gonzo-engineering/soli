@@ -12,6 +12,18 @@ export const STRIPE_API_VERSION = '2026-05-27.dahlia';
 export const PLATFORM_FEE_PERCENTAGE = 0.1;
 export const STREAM_THRESHOLD_SECONDS = 30;
 
+// Tracks are uploaded as MP3 only: streaming doesn't need more, and large lossless files are
+// slow to upload, slow to stream and often fail. This must stay in step with the 'tracks'
+// storage bucket's file size limit.
+export const TRACK_UPLOAD_MIME_TYPE = 'audio/mpeg';
+export const TRACK_UPLOAD_MAX_BYTES = 50 * 1024 * 1024;
+
+// Supabase storage buckets. Hopefully short-lived
+// before moving to an IPFS-based storage solution
+export const STORAGE_BUCKETS = {
+	tracks: 'tracks'
+};
+
 export const TABLES = {
 	users: 'users',
 	artists: 'artists',
@@ -27,6 +39,7 @@ export const TABLES = {
 	payouts: 'payouts',
 	betaUsers: 'beta-users',
 	likedTracks: 'liked_tracks',
+	likedReleases: 'liked_releases',
 	followedArtists: 'followed_artists',
 	collections: 'collections',
 	collectionReleases: 'collection_releases',

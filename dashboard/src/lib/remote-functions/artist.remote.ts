@@ -1,7 +1,6 @@
 import { form, query } from '$app/server';
-import { API_BASE, DASHBOARD_BASE, REQUEST_HEADER_BOILERPLATE } from '#lib/config.js';
+import { createApi } from '#lib/server/api.js';
 import * as z from 'zod';
-import type { ReleaseHydrated, Track } from '@soli/shared/types';
 import { sortReleasesByDate } from '@soli/shared/utils';
 
 const ArtistDetailsForm = z.object({
@@ -23,39 +22,14 @@ export const updateArtistDetails = form(ArtistDetailsForm, async (data) => {
 	formData.append('artistBio', data.artistBio || '');
 	formData.append('artistWebsite', data.artistWebsite || '');
 	formData.append('artistLinks', data.artistLinks || '[]');
-	await fetch(`${API_BASE}/artists/${data.artistId}`, {
-		method: 'PATCH',
-		headers: { origin: DASHBOARD_BASE },
-		body: formData
-	});
+	await createApi().updateArtist(data.artistId, formData);
 });
 
 export const getArtistReleases = query(z.string(), async (artistId) => {
-	const response = await fetch(`${API_BASE}/artists/${artistId}/releases`, {
-		method: 'GET',
-		headers: REQUEST_HEADER_BOILERPLATE
-	});
-	if (!response.ok) {
-		throw new Error('Failed to fetch artist releases');
-	}
-	const releases = (await response.json()) as ReleaseHydrated[];
-	const releasesSorted = sortReleasesByDate(releases);
-	return releasesSorted;
+	return sortReleasesByDate(await createApi().artistReleases(artistId));
 });
 
 export const getArtistTracks = query(z.string(), async (artistId) => {
-	const response = await fetch(`${API_BASE}/artists/${artistId}/tracks`, {
-		method: 'GET',
-		headers: REQUEST_HEADER_BOILERPLATE
-	});
-	if (!response.ok) {
-		throw new Error('Failed to fetch artist tracks');
-	}
-	const tracks = (await response.json()) as Track[];
-	const tracksSorted = tracks.sort((a, b) => {
-		if (a.title < b.title) return -1;
-		if (a.title > b.title) return 1;
-		return 0;
-	});
-	return tracksSorted;
+	const tracks = await createApi().artistTracks(artistId);
+	return tracks.sort((a, b) => a.title.localeCompare(b.title));
 });

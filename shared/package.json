@@ -3,6 +3,8 @@
 	"version": "1.0.0",
 	"type": "module",
 	"exports": {
+		"./api": "./api/index.ts",
+		"./audio": "./audio/index.ts",
 		"./config": "./config/index.ts",
 		"./types": "./types/index.ts",
 		"./utils": "./utils/index.ts",

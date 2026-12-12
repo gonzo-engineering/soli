@@ -11,8 +11,6 @@ export interface Artist {
 	bio?: string;
 	website_url?: string;
 	links?: string[];
-	stripe_account_id: string;
-	pinata_group_id: string;
 	image_ipfs_cid?: string;
 	label_id?: string;
 }
@@ -23,6 +21,8 @@ export interface Track {
 	title: string;
 	ipfs_cid?: string;
 	duration_seconds: number;
+	// International Standard Recording Code, stored without hyphens (e.g. GBABC2400123)
+	isrc?: string;
 }
 
 export interface Release {

@@ -38,3 +38,15 @@ export const genres = [
 	'Trance',
 	'World'
 ];
+
+// A copy of `items` with the item at `index` moved one place up (-1) or down (1). Returns the
+// same array if it can't move that way.
+export const moveItem = <T>(items: readonly T[], index: number, direction: -1 | 1): T[] => {
+	const target = index + direction;
+	if (index < 0 || index >= items.length || target < 0 || target >= items.length) {
+		return items as T[];
+	}
+	const next = [...items];
+	[next[index], next[target]] = [next[target], next[index]];
+	return next;
+};

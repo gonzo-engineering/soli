@@ -1,18 +1,12 @@
-import { API_BASE } from '#lib/global/config.js';
-import type { PostgrestResponse } from '@supabase/supabase-js';
+import { createApi } from '#lib/utils/api.js';
 import { error } from '@sveltejs/kit';
-import type { ArtistHydrated } from '@soli/shared/types';
 
 export const load = async ({ params, fetch }) => {
-	const matchingArtist: PostgrestResponse<ArtistHydrated> = await fetch(
-		`${API_BASE}/artists/${params.slug}`
-	).then((res) => {
-		return res.json();
-	});
+	const artist = await createApi(fetch).artist(params.slug);
 
-	if (matchingArtist.error) error(404, 'Artist not found');
+	if (!artist) error(404, 'Artist not found');
 
 	return {
-		artist: matchingArtist
+		artist
 	};
 };

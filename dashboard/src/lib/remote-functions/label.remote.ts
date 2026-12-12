@@ -1,5 +1,5 @@
 import { form } from '$app/server';
-import { API_BASE, DASHBOARD_BASE } from '#lib/config.js';
+import { createApi } from '#lib/server/api.js';
 import * as z from 'zod';
 
 const LabelDetailsForm = z.object({
@@ -21,9 +21,5 @@ export const updateLabelDetails = form(LabelDetailsForm, async (data) => {
 	formData.append('labelDescription', data.labelDescription || '');
 	formData.append('labelWebsite', data.labelWebsite || '');
 	formData.append('labelLinks', data.labelLinks || '[]');
-	await fetch(`${API_BASE}/labels/${data.labelId}`, {
-		method: 'PATCH',
-		headers: { origin: DASHBOARD_BASE },
-		body: formData
-	});
+	await createApi().updateLabel(data.labelId, formData);
 });

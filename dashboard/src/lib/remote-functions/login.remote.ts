@@ -1,6 +1,6 @@
 import { form, getRequestEvent, query } from '$app/server';
 import * as z from 'zod';
-import { TABLES } from '@soli/shared/config';
+import { createApi } from '#lib/server/api.js';
 import { redirect } from '@sveltejs/kit';
 
 export const sendCode = form(
@@ -9,13 +9,19 @@ export const sendCode = form(
 		const { locals } = getRequestEvent();
 		const supabase = locals.supabase;
 
-		const { error: betaUserError } = await supabase
-			.from(TABLES.betaUsers)
-			.select('email')
-			.eq('email', email)
-			.single();
+		// Checked via the API: the beta list isn't readable with the public anon key
+		let isOnBetaList: boolean;
+		try {
+			isOnBetaList = await createApi().isBetaUser(email);
+		} catch {
+			return {
+				success: false,
+				message: 'We could not check the beta list just now. Please try again.',
+				email
+			};
+		}
 
-		if (betaUserError) {
+		if (!isOnBetaList) {
 			return {
 				success: false,
 				message: 'Email is not on the beta list.',

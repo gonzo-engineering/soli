@@ -7,7 +7,7 @@ export const dashboardState: {
 } = $state({
 	activeArtist: null,
 	activeLabel: null,
-	activeSection: 'profile'
+	activeSection: 'music'
 });
 
 export type DashboardSectionId = 'profile' | 'music' | 'stats' | 'payouts' | 'artists';

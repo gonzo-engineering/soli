@@ -60,7 +60,7 @@
 		<h3>My library</h3>
 		<ul>
 			<li>
-				<a href="/me/collections">Collections</a>
+				<a href="/me/collection">Collection</a>
 			</li>
 			<li>
 				<a href="/me/mixtapes">Mixtapes</a>

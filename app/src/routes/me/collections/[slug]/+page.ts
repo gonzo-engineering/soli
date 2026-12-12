@@ -1,14 +1,10 @@
-import { API_BASE } from '#lib/global/config.js';
-import type { PostgrestResponse } from '@supabase/supabase-js';
-import type { CollectionHydrated } from '@soli/shared/types';
+import { createApi } from '#lib/utils/api.js';
 import { error } from '@sveltejs/kit';
 
 export const load = async ({ fetch, params }) => {
-	const collection: PostgrestResponse<CollectionHydrated> = await fetch(
-		`${API_BASE}/collections/${params.slug}`
-	).then((res) => res.json());
+	const collection = await createApi(fetch).collection(params.slug);
 
-	if (collection.error) error(404, 'Collection not found');
+	if (!collection) error(404, 'Collection not found');
 
 	return {
 		collection
