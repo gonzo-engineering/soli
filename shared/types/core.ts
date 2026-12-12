@@ -11,8 +11,6 @@ export interface Artist {
 	bio?: string;
 	website_url?: string;
 	links?: string[];
-	stripe_account_id: string;
-	pinata_group_id: string;
 	image_ipfs_cid?: string;
 	label_id?: string;
 }
