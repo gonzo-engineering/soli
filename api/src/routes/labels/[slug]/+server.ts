@@ -1,6 +1,6 @@
 import { pinata } from '$lib/server/pinata';
+import { rejectOversizeImage } from '$lib/server/images';
 import { handlePostgrestQuery, supabase } from '$lib/server/supabase';
-import { json } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import type { Label } from '@soli/shared/types';
 import type { RequestHandler } from '@sveltejs/kit';
@@ -19,11 +19,14 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
 	const labelName = formData.get('labelName') as string;
 	const labelDescription = formData.get('labelDescription') as string;
 	const labelWebsite = formData.get('labelWebsite') as string;
-	const labelLinks = JSON.parse(formData.get('labelLinks') as string || '[]') as string[];
+	const labelLinks = JSON.parse((formData.get('labelLinks') as string) || '[]') as string[];
 
 	let imageCid: string | undefined;
 
 	if (labelImageNew && labelImageNew.size > 0) {
+		const oversize = rejectOversizeImage(labelImageNew);
+		if (oversize) return oversize;
+
 		const pinataFileName = `${labelName} profile image`;
 		const upload = await pinata.upload.public
 			.file(labelImageNew)
@@ -48,7 +51,7 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
 		})
 		.eq('id', params.slug);
 	if (error) {
-		return json({ error: 'Failed to update label details' }, { status: 500 });
+		return Response.json({ error: 'Failed to update label details' }, { status: 500 });
 	}
-	return json({ success: true });
+	return Response.json({ success: true });
 };

@@ -1,10 +1,11 @@
 import { command, form } from '$app/server';
 import { createApi } from '$lib/server/api';
+import { imageFile } from '$lib/schemas';
 import * as z from 'zod';
 
 const AddReleaseForm = z.object({
 	artistId: z.string(),
-	releaseArtwork: z.instanceof(File),
+	releaseArtwork: imageFile,
 	releaseName: z.string().min(1),
 	releaseType: z.enum(['album', 'ep', 'single']),
 	releaseDate: z.string(),
@@ -17,7 +18,7 @@ const EditReleaseFormSchema = z.object({
 	releaseType: z.enum(['album', 'ep', 'single']),
 	releaseDate: z.string(),
 	releaseGenres: z.string().optional(),
-	releaseArtwork: z.instanceof(File).optional()
+	releaseArtwork: imageFile.optional()
 });
 
 const UploadTrackForm = z.object({

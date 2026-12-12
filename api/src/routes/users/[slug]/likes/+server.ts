@@ -1,6 +1,6 @@
 import { TABLES } from '@soli/shared/config';
 import { supabase } from '$lib/server/supabase';
-import { json, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 
 export const GET: RequestHandler = async ({ params }) => {
 	const maybeUserID = params.slug;
@@ -11,7 +11,7 @@ export const GET: RequestHandler = async ({ params }) => {
 		.eq('user_id', maybeUserID);
 
 	if (likedTrackIDsError) {
-		return json({ error: 'Failed to fetch liked tracks' }, { status: 500 });
+		return Response.json({ error: 'Failed to fetch liked tracks' }, { status: 500 });
 	}
 
 	const { data: likedTracks, error: likedTracksError } = await supabase
@@ -23,10 +23,10 @@ export const GET: RequestHandler = async ({ params }) => {
 		);
 
 	if (likedTracksError) {
-		return json({ error: 'Failed to fetch liked tracks details' }, { status: 500 });
+		return Response.json({ error: 'Failed to fetch liked tracks details' }, { status: 500 });
 	}
 
-	return json(likedTracks);
+	return Response.json(likedTracks);
 };
 
 export const POST: RequestHandler = async ({ params, request }) => {
@@ -35,7 +35,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	const { trackId } = await request.json();
 
 	if (!trackId) {
-		return json({ error: 'Missing track ID' }, { status: 400 });
+		return Response.json({ error: 'Missing track ID' }, { status: 400 });
 	}
 
 	const { error: likeError } = await supabase
@@ -43,10 +43,10 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		.insert({ user_id: maybeUserID, track_id: trackId });
 
 	if (likeError) {
-		return json({ error: 'Failed to like track' }, { status: 500 });
+		return Response.json({ error: 'Failed to like track' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };
 
 export const DELETE: RequestHandler = async ({ params, request }) => {
@@ -55,7 +55,7 @@ export const DELETE: RequestHandler = async ({ params, request }) => {
 	const { trackId } = await request.json();
 
 	if (!trackId) {
-		return json({ error: 'Missing track ID' }, { status: 400 });
+		return Response.json({ error: 'Missing track ID' }, { status: 400 });
 	}
 
 	const { error: unlikeError } = await supabase
@@ -65,8 +65,8 @@ export const DELETE: RequestHandler = async ({ params, request }) => {
 		.eq('track_id', trackId);
 
 	if (unlikeError) {
-		return json({ error: 'Failed to unlike track' }, { status: 500 });
+		return Response.json({ error: 'Failed to unlike track' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };

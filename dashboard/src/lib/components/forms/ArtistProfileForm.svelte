@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { updateArtistDetails } from '$lib/remote-functions/artist.remote';
 	import { makeImageLink } from '$lib/utils';
+	import { imageSizeProblem } from '@soli/shared/utils';
 
 	let {
 		artistId,
@@ -19,6 +20,9 @@
 	} = $props();
 
 	const pending = $derived(!!updateArtistDetails.pending);
+	const imageProblem = $derived(
+		imageSizeProblem(updateArtistDetails.fields.artistImageNew.value())
+	);
 
 	let links = $state([...(artistLinks ?? [])]);
 	let newLink = $state('');
@@ -38,6 +42,7 @@
 
 <form
 	{...updateArtistDetails.enhance(async ({ submit }) => {
+		if (imageProblem) return;
 		updateArtistDetails.fields.artistLinks.set(JSON.stringify(links));
 		await submit();
 	})}
@@ -57,6 +62,9 @@
 		Change profile image
 		<input {...updateArtistDetails.fields.artistImageNew.as('file')} disabled={pending} />
 	</label>
+	{#if imageProblem}
+		<div class="issue">{imageProblem}</div>
+	{/if}
 	<label>
 		Bio
 		<textarea
@@ -102,7 +110,7 @@
 		</div>
 	</div>
 
-	<button type="submit" disabled={pending}>
+	<button type="submit" disabled={pending || !!imageProblem}>
 		{pending ? 'Updating...' : 'Update profile'}
 	</button>
 </form>

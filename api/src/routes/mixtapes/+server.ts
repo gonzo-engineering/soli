@@ -1,5 +1,4 @@
 import { supabase } from '$lib/server/supabase';
-import { json } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import type { RequestHandler } from '@sveltejs/kit';
 
@@ -8,7 +7,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	if (!name) {
 		console.log('Mixtape name is missing');
-		return json({ error: 'Missing mixtape name' }, { status: 400 });
+		return Response.json({ error: 'Missing mixtape name' }, { status: 400 });
 	}
 
 	const { error } = await supabase
@@ -17,8 +16,8 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	if (error) {
 		console.log('Error creating mixtape:', error);
-		return json({ error: 'Failed to create mixtape' }, { status: 500 });
+		return Response.json({ error: 'Failed to create mixtape' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };

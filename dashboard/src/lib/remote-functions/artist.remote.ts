@@ -1,12 +1,13 @@
 import { form, query } from '$app/server';
 import { createApi } from '$lib/server/api';
+import { imageFile } from '$lib/schemas';
 import * as z from 'zod';
 import { sortReleasesByDate } from '@soli/shared/utils';
 
 const ArtistDetailsForm = z.object({
 	artistId: z.string(),
 	artistName: z.string().min(1),
-	artistImageNew: z.instanceof(File).optional(),
+	artistImageNew: imageFile.optional(),
 	artistBio: z.string().max(1000).optional(),
 	artistWebsite: z.string().optional(),
 	artistLinks: z.string().optional() // JSON stringified array

@@ -1,6 +1,5 @@
 import { createClient, PostgrestError } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } from '$env/static/private';
-import { json } from '@sveltejs/kit';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -24,11 +23,11 @@ export const handlePostgrestQuery = async <T>(
 
 		if (error || !data) {
 			console.error(errorMessage, error);
-			return json({ error: errorMessage }, { status: 500 });
+			return Response.json({ error: errorMessage }, { status: 500 });
 		}
-		return json(transform ? transform(data) : data);
+		return Response.json(transform ? transform(data) : data);
 	} catch (err) {
 		console.error(errorMessage, err);
-		return json({ error: errorMessage }, { status: 500 });
+		return Response.json({ error: errorMessage }, { status: 500 });
 	}
 };

@@ -1,5 +1,5 @@
 import { supabase } from '$lib/server/supabase';
-import { json, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 import { STORAGE_BUCKETS, TABLES, TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
 import { normaliseIsrc } from '@soli/shared/utils';
 import {
@@ -13,14 +13,14 @@ export const POST: RequestHandler = async ({ request }) => {
 	const { artistId, title, durationSeconds, fileSize, isrc } = await request.json();
 
 	if (!artistId || !title) {
-		return json({ error: 'Missing required fields' }, { status: 400 });
+		return Response.json({ error: 'Missing required fields' }, { status: 400 });
 	}
 
 	// Cheap early rejection before any row is created. The bucket enforces the same limit,
 	// and /tracks/[slug]/finalize checks the file that actually arrived.
 	if (typeof fileSize === 'number' && fileSize > TRACK_UPLOAD_MAX_BYTES) {
 		const limitMb = Math.round(TRACK_UPLOAD_MAX_BYTES / 1024 / 1024);
-		return json({ error: `Track is too large (limit is ${limitMb} MB)` }, { status: 413 });
+		return Response.json({ error: `Track is too large (limit is ${limitMb} MB)` }, { status: 413 });
 	}
 
 	// Optional. Blank means none; anything else must be a valid ISRC.
@@ -28,7 +28,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (typeof isrc === 'string' && isrc.trim() !== '') {
 		normalisedIsrc = normaliseIsrc(isrc);
 		if (!normalisedIsrc) {
-			return json({ error: INVALID_ISRC_MESSAGE }, { status: 400 });
+			return Response.json({ error: INVALID_ISRC_MESSAGE }, { status: 400 });
 		}
 	}
 
@@ -51,7 +51,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 			// Only describe the track if it's the uploader's own, never another artist's
 			if (owner.kind === 'own') {
-				return json(
+				return Response.json(
 					{
 						error: `You've already uploaded "${owner.title}" with this ISRC. Add that track to your release instead of uploading it again.`,
 						existingTrackId: owner.trackId
@@ -59,9 +59,12 @@ export const POST: RequestHandler = async ({ request }) => {
 					{ status: 409 }
 				);
 			}
-			return json({ error: ISRC_TAKEN_MESSAGE }, { status: 409 });
+			return Response.json({ error: ISRC_TAKEN_MESSAGE }, { status: 409 });
 		}
-		return json({ error: 'Failed to create track', detail: insertError.message }, { status: 500 });
+		return Response.json(
+			{ error: 'Failed to create track', detail: insertError.message },
+			{ status: 500 }
+		);
 	}
 
 	const fileName = `${data.id}.mp3`;
@@ -71,11 +74,11 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	if (urlError) {
 		await supabase.from(TABLES.tracks).delete().eq('id', data.id);
-		return json(
+		return Response.json(
 			{ error: 'Failed to create upload URL', detail: urlError.message },
 			{ status: 500 }
 		);
 	}
 
-	return json({ token: uploadData.token, fileName, trackId: data.id });
+	return Response.json({ token: uploadData.token, fileName, trackId: data.id });
 };

@@ -1,8 +1,6 @@
 import { TABLES } from '@soli/shared/config';
 import type { ArtistHydrated } from '@soli/shared/types';
-
 import { supabase } from '$lib/server/supabase';
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
 
 export const GET: RequestHandler = async ({ params }) => {
@@ -15,7 +13,7 @@ export const GET: RequestHandler = async ({ params }) => {
 
 	if (error) {
 		console.error('Error fetching user artists:', error);
-		return json({ error: 'Failed to fetch user artists' }, { status: 500 });
+		return Response.json({ error: 'Failed to fetch user artists' }, { status: 500 });
 	}
 
 	const {
@@ -33,7 +31,7 @@ export const GET: RequestHandler = async ({ params }) => {
 		);
 	if (artistsError) {
 		console.error('Error fetching connected artists:', artistsError);
-		return json({ error: 'Failed to fetch connected artists' }, { status: 500 });
+		return Response.json({ error: 'Failed to fetch connected artists' }, { status: 500 });
 	}
-	return json(connectedArtists);
+	return Response.json(connectedArtists);
 };

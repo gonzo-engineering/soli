@@ -1,3 +1,4 @@
+import { IMAGE_UPLOAD_MAX_BYTES } from '../config';
 import type { ReleaseHydrated } from '../types/hydrated';
 
 export const formatReleaseType = (type: string) => {
@@ -47,3 +48,11 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 /** Whether `value` is a string in UUID format (any version, either case) */
 export const isUuid = (value: unknown): value is string =>
 	typeof value === 'string' && UUID_PATTERN.test(value);
+
+/** A message if `file` is over the image upload limit, otherwise null */
+export const imageSizeProblem = (file: { size: number } | null | undefined) => {
+	if (!file || file.size <= IMAGE_UPLOAD_MAX_BYTES) return null;
+	const sizeMb = (file.size / 1024 / 1024).toFixed(1);
+	const limitMb = Math.round(IMAGE_UPLOAD_MAX_BYTES / 1024 / 1024);
+	return `Image is ${sizeMb} MB, over the ${limitMb} MB limit.`;
+};

@@ -3,6 +3,7 @@
 	import { TrackUploadQueue } from '$lib/track-upload-queue.svelte';
 	import { genres } from '$lib/utils';
 	import type { Track } from '@soli/shared/types';
+	import { imageSizeProblem } from '@soli/shared/utils';
 	import TrackQueueEditor from './TrackQueueEditor.svelte';
 
 	const {
@@ -28,6 +29,7 @@
 	let error = $state<string | null>(null);
 
 	const busy = $derived(stage !== 'idle');
+	const artworkProblem = $derived(imageSizeProblem(addRelease.fields.releaseArtwork.value()));
 
 	const buttonLabel = $derived(
 		{
@@ -45,6 +47,8 @@
 		const artwork = data.get('releaseArtwork');
 		if (!String(data.get('releaseName') ?? '').trim()) return 'The release needs a title.';
 		if (!(artwork instanceof File) || artwork.size === 0) return 'The release needs artwork.';
+		const artworkSize = imageSizeProblem(artwork);
+		if (artworkSize) return artworkSize;
 		if (!data.get('releaseDate')) return 'The release needs a release date.';
 		return null;
 	};
@@ -132,6 +136,9 @@
 			Artwork image file
 			<input {...addRelease.fields.releaseArtwork.as('file')} />
 		</label>
+		{#if artworkProblem}
+			<p class="error">{artworkProblem}</p>
+		{/if}
 		<label>
 			Type
 			<select {...addRelease.fields.releaseType.as('select')}>

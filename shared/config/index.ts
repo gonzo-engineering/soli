@@ -24,6 +24,11 @@ export const STORAGE_BUCKETS = {
 	tracks: 'tracks'
 };
 
+// Images (release artwork, artist and label profile images) travel through two serverless
+// functions on the way to storage, and Netlify rejects request bodies over 6 MB (less once a
+// binary body has been base64 encoded), so this has to stay comfortably under that.
+export const IMAGE_UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
+
 export const TABLES = {
 	users: 'users',
 	artists: 'artists',
