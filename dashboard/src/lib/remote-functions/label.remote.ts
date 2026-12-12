@@ -1,5 +1,5 @@
 import { form } from '$app/server';
-import { createApi } from '#lib/server/api.js';
+import { createApi } from '$lib/server/api';
 import * as z from 'zod';
 
 const LabelDetailsForm = z.object({

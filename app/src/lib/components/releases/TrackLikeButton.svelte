@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { toggleLikedTrack } from '#lib/remote-functions/user.remote.js';
+	import { toggleLikedTrack } from '$lib/remote-functions/user.remote';
 	import type { TrackHydrated } from '@soli/shared/types';
 	import { Icon } from '@soli/shared/components';
 

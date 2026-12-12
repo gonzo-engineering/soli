@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { API_BASE } from '#lib/global/config.js';
+	import { API_BASE } from '$lib/global/config';
 	import type { SearchResult } from '@soli/shared/types';
 	import SearchResults from './SearchResults.svelte';
 

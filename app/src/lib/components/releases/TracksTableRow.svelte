@@ -5,7 +5,7 @@
 
 	import ReleaseTrackButton from './ReleaseTrackButton.svelte';
 	import TrackLikeButton from './TrackLikeButton.svelte';
-	import { addTrackToMixtape } from '#lib/remote-functions/mixtapes.remote.js';
+	import { addTrackToMixtape } from '$lib/remote-functions/mixtapes.remote';
 
 	const {
 		i = undefined,

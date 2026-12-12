@@ -7,7 +7,7 @@ import type {
 	ReleaseHydrated,
 	TrackHydrated
 } from '@soli/shared/types';
-import { createApi, type Api } from '#lib/utils/api.js';
+import { createApi, type Api } from '$lib/utils/api';
 
 const orElse = <T>(promise: Promise<T>, fallback: T) =>
 	promise.catch((err) => {

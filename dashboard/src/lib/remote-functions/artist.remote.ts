@@ -1,5 +1,5 @@
 import { form, query } from '$app/server';
-import { createApi } from '#lib/server/api.js';
+import { createApi } from '$lib/server/api';
 import * as z from 'zod';
 import { sortReleasesByDate } from '@soli/shared/utils';
 

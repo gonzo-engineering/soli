@@ -1,4 +1,4 @@
-import { supabase } from '#lib/server/supabase.js';
+import { supabase } from '$lib/server/supabase';
 import { text } from '@sveltejs/kit';
 import { STORAGE_BUCKETS } from '@soli/shared/config';
 import type { RequestHandler } from '@sveltejs/kit';
