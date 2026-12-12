@@ -1,15 +1,18 @@
 import { version } from '$app/env';
 import { immutable, assets } from '$app/manifest';
-import { resolve } from '$app/paths';
+import { asset, resolve } from '$app/paths';
+import { self } from '$app/service-worker';
 
 // Create a unique cache name for this deployment
 const CACHE = `cache-${version}`;
 
-// Manifest paths are relative to the base path (no leading slash),
-// so resolve them to absolute pathnames that match `url.pathname` below
+// Manifest paths are relative to the base path (no leading slash), so turn them into
+// absolute pathnames that match `url.pathname` below. Files from `static` are typed as
+// asset paths, which `asset` (not `resolve`) accepts.
 const BUILD = immutable.map((file) => resolve(file.path)); // the app itself
-const FILES = assets.map((file) => resolve(file.path)); // everything in `static`
+const FILES = assets.map((file) => asset(file.path)); // everything in `static`
 
+/** @type {string[]} */
 const ASSETS = [...BUILD, ...FILES];
 
 self.addEventListener('install', (event) => {
