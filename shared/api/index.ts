@@ -70,7 +70,7 @@ export function createApiClient({
 	}
 
 	// Writes send FormData as-is, or a plain object as JSON.
-	async function send(method: WriteMethod, path: string, body?: FormData | object) {
+	async function request(method: WriteMethod, path: string, body?: FormData | object) {
 		const isFormData = body instanceof FormData;
 		const res = await doFetch(`${baseUrl}${path}`, {
 			method,
@@ -78,6 +78,17 @@ export function createApiClient({
 			body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body)
 		});
 		if (!res.ok) fail(res.status, path);
+		return res;
+	}
+
+	// A write whose response we don't need.
+	async function send(method: WriteMethod, path: string, body?: FormData | object) {
+		await request(method, path, body);
+	}
+
+	// A write that returns JSON.
+	async function sendForJson<T>(method: WriteMethod, path: string, body?: FormData | object) {
+		return (await request(method, path, body)).json() as Promise<T>;
 	}
 
 	return {
@@ -106,6 +117,10 @@ export function createApiClient({
 			artists: (id: string) => get<ArtistHydrated[]>(`/users/${id}/artists`),
 			labels: (id: string) => get<LabelHydrated[]>(`/users/${id}/labels`)
 		},
+
+		// Sign-in gate
+		isBetaUser: async (email: string) =>
+			(await sendForJson<{ allowed: boolean }>('POST', '/beta-users/check', { email })).allowed,
 
 		// Listener writes
 		setLikedRelease: (userId: string, releaseId: string, addOrRemove: 'add' | 'remove') =>
