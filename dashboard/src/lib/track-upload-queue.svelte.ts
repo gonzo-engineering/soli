@@ -2,7 +2,11 @@ import { API_BASE } from '$lib/config';
 import { supabase } from '$lib/supabase';
 import { parseBlob } from 'music-metadata';
 import { explainNotMp3, sniffMp3Blob } from '@soli/shared/audio';
-import { TRACK_UPLOAD_MAX_BYTES, TRACK_UPLOAD_MIME_TYPE } from '@soli/shared/config';
+import {
+	STORAGE_BUCKETS,
+	TRACK_UPLOAD_MAX_BYTES,
+	TRACK_UPLOAD_MIME_TYPE
+} from '@soli/shared/config';
 import type { Track } from '@soli/shared/types';
 import { normaliseIsrc } from '@soli/shared/utils';
 import { moveItem } from '$lib/utils';
@@ -202,7 +206,7 @@ export class TrackUploadQueue {
 
 			// Always send as audio/mpeg: browsers report MP3s inconsistently (audio/mp3, or nothing)
 			const { error: storageError } = await supabase.storage
-				.from('tracks')
+				.from(STORAGE_BUCKETS.tracks)
 				.uploadToSignedUrl(prepared.fileName, prepared.token, item.file, {
 					contentType: TRACK_UPLOAD_MIME_TYPE
 				});

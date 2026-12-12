@@ -1,6 +1,6 @@
 import { supabase } from '$lib/server/supabase';
 import { json, type RequestHandler } from '@sveltejs/kit';
-import { TABLES, TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
+import { STORAGE_BUCKETS, TABLES, TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
 import { normaliseIsrc } from '@soli/shared/utils';
 import {
 	findIsrcOwner,
@@ -66,7 +66,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	const fileName = `${data.id}.mp3`;
 	const { data: uploadData, error: urlError } = await supabase.storage
-		.from('tracks')
+		.from(STORAGE_BUCKETS.tracks)
 		.createSignedUploadUrl(fileName);
 
 	if (urlError) {

@@ -1,11 +1,9 @@
-import { TABLES, TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
+import { STORAGE_BUCKETS, TABLES, TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
 import { sniffMp3 } from '@soli/shared/audio';
 import { isUuid } from '@soli/shared/utils';
 import { rangeReader } from '$lib/server/range-reader';
 import { supabase } from '$lib/server/supabase';
 import { json, type RequestHandler } from '@sveltejs/kit';
-
-const BUCKET = 'tracks';
 
 // Called by the dashboard once a file has been uploaded. Uploads go straight from the browser
 // to storage, so this is where the API looks at what actually arrived: it must be an MP3 and
@@ -15,13 +13,13 @@ export const POST: RequestHandler = async ({ params }) => {
 	const path = `${params.slug}.mp3`;
 
 	const reject = async (error: string) => {
-		await supabase.storage.from(BUCKET).remove([path]);
+		await supabase.storage.from(STORAGE_BUCKETS.tracks).remove([path]);
 		await supabase.from(TABLES.tracks).delete().eq('id', params.slug);
 		return json({ error }, { status: 422 });
 	};
 
 	const { data: signed, error: signError } = await supabase.storage
-		.from(BUCKET)
+		.from(STORAGE_BUCKETS.tracks)
 		.createSignedUrl(path, 60);
 	if (signError || !signed) return reject('The uploaded file could not be found');
 

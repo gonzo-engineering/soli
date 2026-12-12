@@ -18,6 +18,12 @@ export const STREAM_THRESHOLD_SECONDS = 30;
 export const TRACK_UPLOAD_MIME_TYPE = 'audio/mpeg';
 export const TRACK_UPLOAD_MAX_BYTES = 50 * 1024 * 1024;
 
+// Supabase storage buckets. Hopefully short-lived
+// before moving to an IPFS-based storage solution
+export const STORAGE_BUCKETS = {
+	tracks: 'tracks'
+};
+
 export const TABLES = {
 	users: 'users',
 	artists: 'artists',
