@@ -1,11 +1,12 @@
 import { form } from '$app/server';
 import { createApi } from '$lib/server/api';
+import { imageFile } from '$lib/schemas';
 import * as z from 'zod';
 
 const LabelDetailsForm = z.object({
 	labelId: z.string(),
 	labelName: z.string().min(1),
-	labelImageNew: z.instanceof(File).optional(),
+	labelImageNew: imageFile.optional(),
 	labelDescription: z.string().max(1000).optional(),
 	labelWebsite: z.string().optional(),
 	labelLinks: z.string().optional()

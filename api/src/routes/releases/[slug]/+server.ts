@@ -1,14 +1,14 @@
 import { handlePostgrestQuery, supabase } from '$lib/server/supabase';
-import { json } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import type { ReleaseHydrated, Release } from '@soli/shared/types';
 import { isUuid } from '@soli/shared/utils';
 import type { RequestHandler } from '@sveltejs/kit';
 import { pinata } from '$lib/server/pinata';
+import { rejectOversizeImage } from '$lib/server/images';
 
 export const GET: RequestHandler = async ({ params }) => {
 	if (!isUuid(params.slug)) {
-		return json({ error: 'Invalid release ID' }, { status: 400 });
+		return Response.json({ error: 'Invalid release ID' }, { status: 400 });
 	}
 	return handlePostgrestQuery<ReleaseHydrated>(
 		async () => await supabase.from(TABLES.releasesRich).select().eq('id', params.slug).single(),
@@ -29,6 +29,9 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 		let artworkCid: string | undefined;
 
 		if (releaseArtwork && releaseArtwork.size > 0) {
+			const oversize = rejectOversizeImage(releaseArtwork);
+			if (oversize) return oversize;
+
 			const upload = await pinata.upload.public
 				.file(releaseArtwork)
 				.name(`'${releaseName}' cover art`)
@@ -59,7 +62,7 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 		);
 	} catch (error) {
 		console.error(error);
-		return json({ error: 'Internal Server Error' }, { status: 500 });
+		return Response.json({ error: 'Internal Server Error' }, { status: 500 });
 	}
 };
 
@@ -68,8 +71,8 @@ export const DELETE: RequestHandler = async ({ params }) => {
 
 	if (error) {
 		console.error('Error deleting release:', error);
-		return json({ error: 'Failed to delete release' }, { status: 500 });
+		return Response.json({ error: 'Failed to delete release' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };

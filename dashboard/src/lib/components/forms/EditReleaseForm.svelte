@@ -6,6 +6,7 @@
 		reorderReleaseTracks
 	} from '$lib/remote-functions/music.remote';
 	import { makeImageLink, moveItem } from '$lib/utils';
+	import { imageSizeProblem } from '@soli/shared/utils';
 	import type { ReleaseHydrated, Track } from '@soli/shared/types';
 	import MoveButtons from './MoveButtons.svelte';
 
@@ -22,6 +23,7 @@
 	} = $props();
 
 	const editPending = $derived(!!editRelease.pending);
+	const artworkProblem = $derived(imageSizeProblem(editRelease.fields.releaseArtwork.value()));
 	const addPending = $derived(!!addTrackToRelease.pending);
 
 	let removingTrackId = $state<string | null>(null);
@@ -76,6 +78,7 @@
 	<div class="release-details-form">
 		<form
 			{...editRelease.enhance(async ({ submit }) => {
+				if (artworkProblem) return;
 				if (await submit()) {
 					onReleaseUpdated();
 				}
@@ -92,6 +95,9 @@
 				Artwork
 				<input {...editRelease.fields.releaseArtwork.as('file')} disabled={editPending} />
 			</label>
+			{#if artworkProblem}
+				<p class="error">{artworkProblem}</p>
+			{/if}
 			<label>
 				Title
 				<input
@@ -126,7 +132,7 @@
 				/>
 			</label>
 
-			<button type="submit" disabled={editPending}>
+			<button type="submit" disabled={editPending || !!artworkProblem}>
 				{editPending ? 'Saving...' : 'Save changes'}
 			</button>
 		</form>

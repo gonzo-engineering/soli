@@ -1,6 +1,5 @@
 import { TABLES } from '@soli/shared/config';
 import { supabase } from '$lib/server/supabase';
-import { json } from '@sveltejs/kit';
 import type { LabelHydrated } from '@soli/shared/types';
 import type { RequestHandler } from '@sveltejs/kit';
 
@@ -14,7 +13,7 @@ export const GET: RequestHandler = async ({ params }) => {
 
 	if (error) {
 		console.error('Error fetching user labels:', error);
-		return json({ error: 'Failed to fetch user labels' }, { status: 500 });
+		return Response.json({ error: 'Failed to fetch user labels' }, { status: 500 });
 	}
 
 	const {
@@ -32,7 +31,7 @@ export const GET: RequestHandler = async ({ params }) => {
 		);
 	if (labelError) {
 		console.error('Error fetching connected labels:', labelError);
-		return json({ error: 'Failed to fetch connected labels' }, { status: 500 });
+		return Response.json({ error: 'Failed to fetch connected labels' }, { status: 500 });
 	}
-	return json(connectedLabels);
+	return Response.json(connectedLabels);
 };

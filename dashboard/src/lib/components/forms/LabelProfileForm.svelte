@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { updateLabelDetails } from '$lib/remote-functions/label.remote';
 	import { makeImageLink } from '$lib/utils';
+	import { imageSizeProblem } from '@soli/shared/utils';
 
 	let {
 		labelId,
@@ -19,6 +20,7 @@
 	} = $props();
 
 	const pending = $derived(!!updateLabelDetails.pending);
+	const imageProblem = $derived(imageSizeProblem(updateLabelDetails.fields.labelImageNew.value()));
 
 	let links = $state([...(labelLinks ?? [])]);
 	let newLink = $state('');
@@ -38,6 +40,7 @@
 
 <form
 	{...updateLabelDetails.enhance(async ({ submit }) => {
+		if (imageProblem) return;
 		updateLabelDetails.fields.labelLinks.set(JSON.stringify(links));
 		await submit();
 	})}
@@ -57,16 +60,27 @@
 		Change profile image
 		<input {...updateLabelDetails.fields.labelImageNew.as('file')} disabled={pending} />
 	</label>
+	{#if imageProblem}
+		<div class="issue">{imageProblem}</div>
+	{/if}
 	<label>
 		Description
-		<textarea {...updateLabelDetails.fields.labelDescription.as('text')} value={labelDescription} disabled={pending}></textarea>
+		<textarea
+			{...updateLabelDetails.fields.labelDescription.as('text')}
+			value={labelDescription}
+			disabled={pending}
+		></textarea>
 	</label>
 	{#each updateLabelDetails.fields.labelDescription.issues() as issue}
 		<div class="issue">{issue.message}</div>
 	{/each}
 	<label>
 		Website
-		<input {...updateLabelDetails.fields.labelWebsite.as('text')} value={labelWebsite} disabled={pending} />
+		<input
+			{...updateLabelDetails.fields.labelWebsite.as('text')}
+			value={labelWebsite}
+			disabled={pending}
+		/>
 	</label>
 	{#each updateLabelDetails.fields.labelWebsite.issues() as issue}
 		<div class="issue">{issue.message}</div>
@@ -94,7 +108,7 @@
 		</div>
 	</div>
 
-	<button type="submit" disabled={pending}>
+	<button type="submit" disabled={pending || !!imageProblem}>
 		{pending ? 'Updating...' : 'Update profile'}
 	</button>
 </form>

@@ -1,5 +1,5 @@
 import { supabase } from '$lib/server/supabase';
-import { json, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 
 export const DELETE: RequestHandler = async ({ params }) => {
@@ -11,8 +11,8 @@ export const DELETE: RequestHandler = async ({ params }) => {
 
 	if (error) {
 		console.error('Error removing track from release:', error);
-		return json({ error: 'Failed to remove track from release' }, { status: 500 });
+		return Response.json({ error: 'Failed to remove track from release' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };

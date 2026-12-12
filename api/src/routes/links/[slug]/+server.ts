@@ -1,10 +1,9 @@
-import { json, text } from '@sveltejs/kit';
 import { pinata } from '$lib/server/pinata';
 import type { RequestHandler } from '@sveltejs/kit';
 
 export const GET: RequestHandler = async ({ params }) => {
 	if (!params.slug) {
-		return json({ error: 'Missing CID' }, { status: 400 });
+		return Response.json({ error: 'Missing CID' }, { status: 400 });
 	}
 
 	const url = await pinata.gateways.private.createAccessLink({
@@ -13,8 +12,8 @@ export const GET: RequestHandler = async ({ params }) => {
 	});
 
 	if (!url) {
-		return json({ error: 'Failed to fetch song URL' }, { status: 500 });
+		return Response.json({ error: 'Failed to fetch song URL' }, { status: 500 });
 	}
 
-	return text(url);
+	return new Response(url);
 };

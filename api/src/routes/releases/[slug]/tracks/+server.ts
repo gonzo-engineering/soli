@@ -1,5 +1,5 @@
 import { supabase } from '$lib/server/supabase';
-import { json, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import { isUuid } from '@soli/shared/utils';
 
@@ -21,7 +21,7 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 		!trackIds.every(isUuid) ||
 		new Set(trackIds).size !== trackIds.length
 	) {
-		return json({ error: 'Invalid release or track list' }, { status: 400 });
+		return Response.json({ error: 'Invalid release or track list' }, { status: 400 });
 	}
 
 	const { data: current, error: readError } = await supabase
@@ -31,12 +31,12 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 
 	if (readError || !current) {
 		console.error('Error reading release tracks:', readError);
-		return json({ error: 'Failed to read the release tracks' }, { status: 500 });
+		return Response.json({ error: 'Failed to read the release tracks' }, { status: 500 });
 	}
 
 	const currentIds = new Set(current.map((row) => row.track_id));
 	if (current.length !== trackIds.length || !trackIds.every((id) => currentIds.has(id))) {
-		return json(
+		return Response.json(
 			{ error: 'The tracks on this release have changed. Refresh and try again.' },
 			{ status: 409 }
 		);
@@ -62,7 +62,7 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 		.map((trackId, index) => ({ trackId: trackId as string, trackNumber: index + 1 }))
 		.filter(({ trackId, trackNumber }) => originalNumbers.get(trackId) !== trackNumber);
 
-	if (changes.length === 0) return json({ success: true });
+	if (changes.length === 0) return Response.json({ success: true });
 
 	const failure =
 		(await setNumbers(
@@ -78,8 +78,8 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 		}));
 		await setNumbers(restore.map((r, i) => ({ ...r, trackNumber: PARKING_OFFSET + i })));
 		await setNumbers(restore);
-		return json({ error: 'Failed to reorder the tracks' }, { status: 500 });
+		return Response.json({ error: 'Failed to reorder the tracks' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };

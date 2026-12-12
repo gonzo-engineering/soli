@@ -1,5 +1,5 @@
 import { supabase } from '$lib/server/supabase';
-import { json, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import { isUuid, normaliseIsrc } from '@soli/shared/utils';
 import {
@@ -13,12 +13,12 @@ import {
 // changed here: it identifies the recording, and other things may rely on it.
 export const PATCH: RequestHandler = async ({ params, request }) => {
 	if (!isUuid(params.slug)) {
-		return json({ error: 'Invalid track ID' }, { status: 400 });
+		return Response.json({ error: 'Invalid track ID' }, { status: 400 });
 	}
 
 	const body = await request.json().catch(() => null);
 	const isrc = typeof body?.isrc === 'string' ? normaliseIsrc(body.isrc) : null;
-	if (!isrc) return json({ error: INVALID_ISRC_MESSAGE }, { status: 400 });
+	if (!isrc) return Response.json({ error: INVALID_ISRC_MESSAGE }, { status: 400 });
 
 	const { data: track, error: readError } = await supabase
 		.from(TABLES.tracks)
@@ -28,11 +28,12 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 
 	if (readError) {
 		console.error('Error reading track:', readError);
-		return json({ error: 'Failed to read the track' }, { status: 500 });
+		return Response.json({ error: 'Failed to read the track' }, { status: 500 });
 	}
-	if (!track) return json({ error: 'Track not found' }, { status: 404 });
-	if (track.isrc === isrc) return json({ success: true, isrc });
-	if (track.isrc) return json({ error: 'This track already has an ISRC' }, { status: 409 });
+	if (!track) return Response.json({ error: 'Track not found' }, { status: 404 });
+	if (track.isrc === isrc) return Response.json({ success: true, isrc });
+	if (track.isrc)
+		return Response.json({ error: 'This track already has an ISRC' }, { status: 409 });
 
 	// `.is('isrc', null)` makes this do nothing if an ISRC was set in the meantime
 	const { data: updated, error: updateError } = await supabase
@@ -45,7 +46,7 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 	if (updateError) {
 		if (updateError.code === UNIQUE_VIOLATION) {
 			const owner = await findIsrcOwner(isrc, track.artist_id);
-			return json(
+			return Response.json(
 				{
 					error:
 						owner.kind === 'own'
@@ -56,13 +57,13 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 			);
 		}
 		console.error('Error adding ISRC to track:', updateError);
-		return json({ error: 'Failed to save the ISRC' }, { status: 500 });
+		return Response.json({ error: 'Failed to save the ISRC' }, { status: 500 });
 	}
 	if (!updated || updated.length === 0) {
-		return json({ error: 'This track already has an ISRC' }, { status: 409 });
+		return Response.json({ error: 'This track already has an ISRC' }, { status: 409 });
 	}
 
-	return json({ success: true, isrc });
+	return Response.json({ success: true, isrc });
 };
 
 export const DELETE: RequestHandler = async ({ params }) => {
@@ -70,8 +71,8 @@ export const DELETE: RequestHandler = async ({ params }) => {
 
 	if (error) {
 		console.error('Error deleting track:', error);
-		return json({ error: 'Failed to delete track' }, { status: 500 });
+		return Response.json({ error: 'Failed to delete track' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };

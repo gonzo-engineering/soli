@@ -1,4 +1,4 @@
-import { json, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 import { supabase } from '$lib/server/supabase';
 import { pinata } from '$lib/server/pinata';
 import { TABLES } from '@soli/shared/config';
@@ -9,7 +9,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			await request.json();
 
 		if (!artistId || !title || !fileName) {
-			return json({ error: 'Missing required fields' }, { status: 400 });
+			return Response.json({ error: 'Missing required fields' }, { status: 400 });
 		}
 
 		// Upload to Pinata from storage
@@ -29,7 +29,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		// 		.group(artistGroup);
 		// } catch (err) {
 		// 	console.error('Pinata upload failed:', err);
-		// 	return json({ error: 'Failed to upload to IPFS', detail: String(err) }, { status: 500 });
+		// 	return Response.json({ error: 'Failed to upload to IPFS', detail: String(err) }, { status: 500 });
 		// }
 
 		const { error: insertError, data } = await supabase
@@ -44,16 +44,16 @@ export const POST: RequestHandler = async ({ request }) => {
 			.single();
 
 		if (insertError) {
-			return json(
+			return Response.json(
 				{ error: 'Failed to save track metadata', detail: insertError.message },
 				{ status: 500 }
 			);
 		}
 
-		return json({ success: true, track: data });
+		return Response.json({ success: true, track: data });
 	} catch (err) {
 		console.error('Unexpected error:', err);
-		return json({ error: 'Unexpected error', detail: String(err) }, { status: 500 });
+		return Response.json({ error: 'Unexpected error', detail: String(err) }, { status: 500 });
 	}
 };
 
@@ -61,7 +61,7 @@ export const PATCH: RequestHandler = async ({ request }) => {
 	const { releaseId, trackId, trackNumber } = await request.json();
 
 	if (!releaseId || !trackId || trackNumber == null) {
-		return json({ error: 'Missing required fields' }, { status: 400 });
+		return Response.json({ error: 'Missing required fields' }, { status: 400 });
 	}
 
 	const { error } = await supabase.from(TABLES.releaseTracks).insert({
@@ -72,8 +72,8 @@ export const PATCH: RequestHandler = async ({ request }) => {
 
 	if (error) {
 		console.error('Error inserting track into release:', error);
-		return json({ error: 'Failed to add track to release' }, { status: 500 });
+		return Response.json({ error: 'Failed to add track to release' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };

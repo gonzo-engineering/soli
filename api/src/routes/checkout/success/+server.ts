@@ -1,6 +1,6 @@
 import { supabase } from '$lib/server/supabase';
 import { TABLES } from '@soli/shared/config';
-import { type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 
 export const POST: RequestHandler = async ({ request }) => {
 	const requestBody = await request.json();

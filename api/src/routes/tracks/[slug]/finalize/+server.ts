@@ -3,19 +3,19 @@ import { sniffMp3 } from '@soli/shared/audio';
 import { isUuid } from '@soli/shared/utils';
 import { rangeReader } from '$lib/server/range-reader';
 import { supabase } from '$lib/server/supabase';
-import { json, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 
 // Called by the dashboard once a file has been uploaded. Uploads go straight from the browser
 // to storage, so this is where the API looks at what actually arrived: it must be an MP3 and
 // within the size limit. Anything else is deleted along with its track row.
 export const POST: RequestHandler = async ({ params }) => {
-	if (!isUuid(params.slug)) return json({ error: 'Invalid track' }, { status: 400 });
+	if (!isUuid(params.slug)) return Response.json({ error: 'Invalid track' }, { status: 400 });
 	const path = `${params.slug}.mp3`;
 
 	const reject = async (error: string) => {
 		await supabase.storage.from(STORAGE_BUCKETS.tracks).remove([path]);
 		await supabase.from(TABLES.tracks).delete().eq('id', params.slug);
-		return json({ error }, { status: 422 });
+		return Response.json({ error }, { status: 422 });
 	};
 
 	const { data: signed, error: signError } = await supabase.storage
@@ -39,5 +39,5 @@ export const POST: RequestHandler = async ({ params }) => {
 	}
 	if (!isMp3) return reject('Only MP3 files can be uploaded');
 
-	return json({ success: true, bytes });
+	return Response.json({ success: true, bytes });
 };

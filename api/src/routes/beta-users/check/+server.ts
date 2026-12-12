@@ -1,13 +1,12 @@
 import { TABLES } from '@soli/shared/config';
 import { supabase } from '$lib/server/supabase';
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request }) => {
 	const { email } = await request.json();
 
 	if (typeof email !== 'string' || !email.trim()) {
-		return json({ error: 'Missing email' }, { status: 400 });
+		return Response.json({ error: 'Missing email' }, { status: 400 });
 	}
 
 	const { data, error } = await supabase
@@ -18,8 +17,8 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	if (error) {
 		console.error('Error checking beta list:', error);
-		return json({ error: 'Failed to check beta list' }, { status: 500 });
+		return Response.json({ error: 'Failed to check beta list' }, { status: 500 });
 	}
 
-	return json({ allowed: data !== null });
+	return Response.json({ allowed: data !== null });
 };

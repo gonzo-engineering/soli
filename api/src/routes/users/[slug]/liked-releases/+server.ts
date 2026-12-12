@@ -1,7 +1,6 @@
 import { TABLES } from '@soli/shared/config';
 import type { ReleaseHydrated } from '@soli/shared/types';
 import { supabase } from '$lib/server/supabase';
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 
 // Postgres foreign-key violation: the user or release doesn't exist
@@ -17,11 +16,11 @@ export const GET: RequestHandler = async ({ params }) => {
 
 	if (likesError) {
 		console.error('Error fetching liked releases:', likesError);
-		return json({ error: 'Failed to fetch liked releases' }, { status: 500 });
+		return Response.json({ error: 'Failed to fetch liked releases' }, { status: 500 });
 	}
 
 	const releaseIds = likes.map((like) => like.release_id as string);
-	if (releaseIds.length === 0) return json([]);
+	if (releaseIds.length === 0) return Response.json([]);
 
 	const { data: releases, error: releasesError } = await supabase
 		.from(TABLES.releasesRich)
@@ -30,19 +29,19 @@ export const GET: RequestHandler = async ({ params }) => {
 
 	if (releasesError) {
 		console.error('Error fetching liked release details:', releasesError);
-		return json({ error: 'Failed to fetch liked release details' }, { status: 500 });
+		return Response.json({ error: 'Failed to fetch liked release details' }, { status: 500 });
 	}
 
 	// `.in()` doesn't preserve order, so restore "most recently liked first"
 	const releasesById = new Map((releases as ReleaseHydrated[]).map((r) => [r.id, r]));
-	return json(releaseIds.map((id) => releasesById.get(id)).filter(Boolean));
+	return Response.json(releaseIds.map((id) => releasesById.get(id)).filter(Boolean));
 };
 
 export const POST: RequestHandler = async ({ params, request }) => {
 	const { releaseId } = await request.json();
 
 	if (!releaseId) {
-		return json({ error: 'Missing release ID' }, { status: 400 });
+		return Response.json({ error: 'Missing release ID' }, { status: 400 });
 	}
 
 	// Liking twice is a no-op rather than an error
@@ -56,19 +55,19 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	if (error) {
 		console.error('Error liking release:', error);
 		if (error.code === FOREIGN_KEY_VIOLATION) {
-			return json({ error: 'Release or user not found' }, { status: 404 });
+			return Response.json({ error: 'Release or user not found' }, { status: 404 });
 		}
-		return json({ error: 'Failed to like release' }, { status: 500 });
+		return Response.json({ error: 'Failed to like release' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };
 
 export const DELETE: RequestHandler = async ({ params, request }) => {
 	const { releaseId } = await request.json();
 
 	if (!releaseId) {
-		return json({ error: 'Missing release ID' }, { status: 400 });
+		return Response.json({ error: 'Missing release ID' }, { status: 400 });
 	}
 
 	const { error } = await supabase
@@ -79,8 +78,8 @@ export const DELETE: RequestHandler = async ({ params, request }) => {
 
 	if (error) {
 		console.error('Error unliking release:', error);
-		return json({ error: 'Failed to unlike release' }, { status: 500 });
+		return Response.json({ error: 'Failed to unlike release' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };

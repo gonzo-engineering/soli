@@ -3,7 +3,8 @@ import { TABLES } from '@soli/shared/config';
 import { sortReleasesByDate } from '@soli/shared/utils';
 import type { ReleaseHydrated } from '@soli/shared/types';
 import { pinata } from '$lib/server/pinata';
-import { json } from '@sveltejs/kit';
+import { rejectOversizeImage } from '$lib/server/images';
+
 import type { Release } from '@soli/shared/types';
 import type { RequestHandler } from '@sveltejs/kit';
 
@@ -28,6 +29,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		const releaseDate = formData.get('releaseDate') as string;
 		const releaseGenres = formData.get('releaseGenres') as string;
 
+		const oversize = rejectOversizeImage(releaseArtwork);
+		if (oversize) return oversize;
+
 		const upload = await pinata.upload.public
 			.file(releaseArtwork)
 			.name(`'${releaseName}' cover art`)
@@ -51,6 +55,6 @@ export const POST: RequestHandler = async ({ request }) => {
 		);
 	} catch (error) {
 		console.log(error);
-		return json({ error: 'Internal Server Error' }, { status: 500 });
+		return Response.json({ error: 'Internal Server Error' }, { status: 500 });
 	}
 };

@@ -1,5 +1,4 @@
 import { handlePostgrestQuery, supabase } from '$lib/server/supabase';
-import { json } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import type { RequestHandler } from '@sveltejs/kit';
 
@@ -15,7 +14,7 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
 	const { trackId } = await request.json();
 
 	if (!trackId) {
-		return json({ error: 'Missing track ID' }, { status: 400 });
+		return Response.json({ error: 'Missing track ID' }, { status: 400 });
 	}
 
 	const { error } = await supabase
@@ -23,10 +22,10 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
 		.insert({ mixtape_id: mixtapeId, track_id: trackId });
 
 	if (error) {
-		return json({ error: 'Failed to add track to mixtape' }, { status: 500 });
+		return Response.json({ error: 'Failed to add track to mixtape' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };
 
 export const DELETE: RequestHandler = async ({ request, params }) => {
@@ -41,8 +40,8 @@ export const DELETE: RequestHandler = async ({ request, params }) => {
 
 	if (error) {
 		console.error('Error deleting mixtape:', error);
-		return json({ error: 'Failed to delete mixtape' }, { status: 500 });
+		return Response.json({ error: 'Failed to delete mixtape' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };
