@@ -6,6 +6,7 @@ import type {
 	LabelHydrated,
 	Listener,
 	MixtapeHydrated,
+	Release,
 	ReleaseHydrated,
 	StreamLog,
 	Track,
@@ -129,9 +130,11 @@ export function createApiClient({
 			}),
 
 		// Dashboard writes
-		createRelease: (body: FormData) => send('POST', '/releases', body),
+		createRelease: (body: FormData) => sendForJson<Release>('POST', '/releases', body),
 		updateRelease: (id: string, body: FormData) => send('PATCH', `/releases/${id}`, body),
 		deleteRelease: (id: string) => send('DELETE', `/releases/${id}`),
+		reorderReleaseTracks: (releaseId: string, trackIds: string[]) =>
+			send('PUT', `/releases/${releaseId}/tracks`, { trackIds }),
 		removeTrackFromRelease: (releaseId: string, trackId: string) =>
 			send('DELETE', `/releases/${releaseId}/tracks/${trackId}`),
 		createTrack: (body: FormData) => send('POST', '/tracks', body),

@@ -65,7 +65,23 @@
 				</ButtonWrapper>
 			</div>
 			{#if activeForm.type === 'addRelease'}
-				<AddReleaseForm artistId={activeArtist.id} />
+				<AddReleaseForm
+					artistId={activeArtist.id}
+					availableTracks={activeArtistSongs}
+					onTracksUploaded={refreshTracks}
+					onReleaseAdded={({ trackCount, failedTrackCount }) => {
+						refreshReleases();
+						refreshTracks();
+						closeForm();
+						showNotice(
+							failedTrackCount > 0
+								? `Release added, but ${failedTrackCount} track${failedTrackCount > 1 ? 's' : ''} could not be added to it. Add ${failedTrackCount > 1 ? 'them' : 'it'} by editing the release.`
+								: trackCount > 0
+									? `Release added with ${trackCount} track${trackCount > 1 ? 's' : ''}`
+									: 'Release added'
+						);
+					}}
+				/>
 			{:else if activeForm.type === 'uploadTrack'}
 				<UploadTrackForm
 					artistId={activeArtist.id}
