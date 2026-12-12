@@ -4,8 +4,8 @@
 		addTrackToRelease,
 		removeTrackFromRelease,
 		reorderReleaseTracks
-	} from '$lib/remote-functions/music.remote';
-	import { makeImageLink, moveItem } from '$lib/utils';
+	} from '#lib/remote-functions/music.remote.js';
+	import { makeImageLink, moveItem } from '#lib/utils/index.js';
 	import type { ReleaseHydrated, Track } from '@soli/shared/types';
 	import MoveButtons from './MoveButtons.svelte';
 

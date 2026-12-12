@@ -1,4 +1,4 @@
-import { supabase } from '$lib/server/supabase';
+import { supabase } from '#lib/server/supabase.js';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { STORAGE_BUCKETS, TABLES, TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
 import { normaliseIsrc } from '@soli/shared/utils';
@@ -7,7 +7,7 @@ import {
 	INVALID_ISRC_MESSAGE,
 	ISRC_TAKEN_MESSAGE,
 	UNIQUE_VIOLATION
-} from '$lib/server/isrc';
+} from '#lib/server/isrc.js';
 
 export const POST: RequestHandler = async ({ request }) => {
 	const { artistId, title, durationSeconds, fileSize, isrc } = await request.json();

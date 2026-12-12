@@ -1,5 +1,5 @@
 import { command, form } from '$app/server';
-import { createApi } from '$lib/server/api';
+import { createApi } from '#lib/server/api.js';
 import * as z from 'zod';
 
 const AddReleaseForm = z.object({

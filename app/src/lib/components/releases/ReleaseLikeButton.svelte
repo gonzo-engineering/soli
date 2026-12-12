@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { toggleLikedRelease } from '$lib/remote-functions/user.remote';
+	import { toggleLikedRelease } from '#lib/remote-functions/user.remote.js';
 	import type { ReleaseHydrated } from '@soli/shared/types';
 	import { Icon } from '@soli/shared/components';
 

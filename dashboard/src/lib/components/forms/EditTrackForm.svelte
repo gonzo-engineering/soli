@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { API_BASE } from '$lib/config';
+	import { API_BASE } from '#lib/config.js';
 	import type { Track } from '@soli/shared/types';
 	import { formatIsrc, normaliseIsrc, prettifyDuration } from '@soli/shared/utils';
 

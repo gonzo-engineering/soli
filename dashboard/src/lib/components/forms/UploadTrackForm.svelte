@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { TrackUploadQueue } from '$lib/track-upload-queue.svelte';
+	import { TrackUploadQueue } from '#lib/track-upload-queue.svelte.js';
 	import TrackQueueEditor from './TrackQueueEditor.svelte';
 
 	const {

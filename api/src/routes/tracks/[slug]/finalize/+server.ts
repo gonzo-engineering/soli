@@ -1,8 +1,8 @@
 import { STORAGE_BUCKETS, TABLES, TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
 import { sniffMp3 } from '@soli/shared/audio';
 import { isUuid } from '@soli/shared/utils';
-import { rangeReader } from '$lib/server/range-reader';
-import { supabase } from '$lib/server/supabase';
+import { rangeReader } from '#lib/server/range-reader.js';
+import { supabase } from '#lib/server/supabase.js';
 import { json, type RequestHandler } from '@sveltejs/kit';
 
 // Called by the dashboard once a file has been uploaded. Uploads go straight from the browser

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import type { ReleaseHydrated } from '@soli/shared/types';
-	import BreadcrumbLinks from '$lib/components/layout/BreadcrumbLinks.svelte';
-	import GridWrapper from '$lib/components/GridWrapper.svelte';
-	import ReleaseCard from '$lib/components/ReleaseCard.svelte';
-	import { makeImageLink } from '$lib/utils';
+	import BreadcrumbLinks from '#lib/components/layout/BreadcrumbLinks.svelte';
+	import GridWrapper from '#lib/components/GridWrapper.svelte';
+	import ReleaseCard from '#lib/components/ReleaseCard.svelte';
+	import { makeImageLink } from '#lib/utils/index.js';
 
 	let { data }: { data: { likedReleases: ReleaseHydrated[] } } = $props();
 </script>

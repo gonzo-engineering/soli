@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
-import { createApi } from '$lib/utils/api';
-import { uniqueGenres, withReleases } from '$lib/utils/releases';
+import { createApi } from '#lib/utils/api.js';
+import { uniqueGenres, withReleases } from '#lib/utils/releases.js';
 
 export const load: PageServerLoad = async ({ parent, fetch }) => {
 	const api = createApi(fetch);

@@ -1,4 +1,4 @@
-import { supabase } from '$lib/server/supabase';
+import { supabase } from '#lib/server/supabase.js';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import { isUuid, normaliseIsrc } from '@soli/shared/utils';
@@ -7,7 +7,7 @@ import {
 	INVALID_ISRC_MESSAGE,
 	ISRC_TAKEN_MESSAGE,
 	UNIQUE_VIOLATION
-} from '$lib/server/isrc';
+} from '#lib/server/isrc.js';
 
 // Adds an ISRC to a track that doesn't have one yet. An ISRC that is already set is never
 // changed here: it identifies the recording, and other things may rely on it.

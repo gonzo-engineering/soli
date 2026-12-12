@@ -1,4 +1,4 @@
-import { API_BASE } from '$lib/global/config';
+import { API_BASE } from '#lib/global/config.js';
 import { createApiClient } from '@soli/shared/api';
 import { error } from '@sveltejs/kit';
 

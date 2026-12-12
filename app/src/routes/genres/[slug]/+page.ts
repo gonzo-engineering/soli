@@ -1,5 +1,5 @@
-import { createApi } from '$lib/utils/api';
-import { uniqueGenres } from '$lib/utils/releases';
+import { createApi } from '#lib/utils/api.js';
+import { uniqueGenres } from '#lib/utils/releases.js';
 import { error } from '@sveltejs/kit';
 
 export const load = async ({ params, fetch }) => {

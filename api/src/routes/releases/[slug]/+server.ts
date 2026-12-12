@@ -1,10 +1,10 @@
-import { handlePostgrestQuery, supabase } from '$lib/server/supabase';
+import { handlePostgrestQuery, supabase } from '#lib/server/supabase.js';
 import { json } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import type { ReleaseHydrated, Release } from '@soli/shared/types';
 import { isUuid } from '@soli/shared/utils';
 import type { RequestHandler } from '@sveltejs/kit';
-import { pinata } from '$lib/server/pinata';
+import { pinata } from '#lib/server/pinata.js';
 
 export const GET: RequestHandler = async ({ params }) => {
 	if (!isUuid(params.slug)) {

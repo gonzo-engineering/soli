@@ -1,5 +1,5 @@
 import type { LayoutServerLoad } from './$types';
-import { createApi } from '$lib/server/api';
+import { createApi } from '#lib/server/api.js';
 
 export const load: LayoutServerLoad = async ({ locals: { safeGetSession }, cookies, fetch }) => {
 	const { session, user } = await safeGetSession();

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { addRelease, addTracksToRelease } from '$lib/remote-functions/music.remote';
-	import { TrackUploadQueue } from '$lib/track-upload-queue.svelte';
-	import { genres } from '$lib/utils';
+	import { addRelease, addTracksToRelease } from '#lib/remote-functions/music.remote.js';
+	import { TrackUploadQueue } from '#lib/track-upload-queue.svelte.js';
+	import { genres } from '#lib/utils/index.js';
 	import type { Track } from '@soli/shared/types';
 	import TrackQueueEditor from './TrackQueueEditor.svelte';
 

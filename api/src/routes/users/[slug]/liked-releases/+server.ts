@@ -1,6 +1,6 @@
 import { TABLES } from '@soli/shared/config';
 import type { ReleaseHydrated } from '@soli/shared/types';
-import { supabase } from '$lib/server/supabase';
+import { supabase } from '#lib/server/supabase.js';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 

@@ -8,7 +8,7 @@
 	import type { Artist, ReleaseHydrated, Track } from '@soli/shared/types';
 	import TrackInfo from './TrackInfo.svelte';
 	import { ButtonWrapper } from '@soli/shared/components';
-	import { getArtistReleases, getArtistTracks } from '$lib/remote-functions/artist.remote';
+	import { getArtistReleases, getArtistTracks } from '#lib/remote-functions/artist.remote.js';
 
 	const {
 		activeArtist,

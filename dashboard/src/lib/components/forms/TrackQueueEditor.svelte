@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { MAX_MB, type QueueItem, type TrackUploadQueue } from '$lib/track-upload-queue.svelte';
+	import { MAX_MB, type QueueItem, type TrackUploadQueue } from '#lib/track-upload-queue.svelte.js';
 	import type { Track } from '@soli/shared/types';
 	import MoveButtons from './MoveButtons.svelte';
 

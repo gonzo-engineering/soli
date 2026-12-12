@@ -1,4 +1,4 @@
-import { createApi } from '$lib/utils/api';
+import { createApi } from '#lib/utils/api.js';
 import { error } from '@sveltejs/kit';
 
 export const load = async ({ fetch, params }) => {

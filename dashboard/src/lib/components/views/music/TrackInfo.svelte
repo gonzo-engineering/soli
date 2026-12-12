@@ -3,7 +3,7 @@
 	import type { Track } from '@soli/shared/types';
 	import { formatIsrc, prettifyDuration } from '@soli/shared/utils';
 
-	import { deleteTrack } from '$lib/remote-functions/music.remote';
+	import { deleteTrack } from '#lib/remote-functions/music.remote.js';
 
 	const {
 		song,

@@ -1,5 +1,5 @@
-import { API_BASE } from '$lib/config';
-import { supabase } from '$lib/supabase';
+import { API_BASE } from '#lib/config.js';
+import { supabase } from '#lib/supabase.js';
 import { parseBlob } from 'music-metadata';
 import { explainNotMp3, sniffMp3Blob } from '@soli/shared/audio';
 import {
@@ -9,7 +9,7 @@ import {
 } from '@soli/shared/config';
 import type { Track } from '@soli/shared/types';
 import { normaliseIsrc } from '@soli/shared/utils';
-import { moveItem } from '$lib/utils';
+import { moveItem } from '#lib/utils/index.js';
 
 const CONCURRENCY = 3;
 export const MAX_MB = Math.round(TRACK_UPLOAD_MAX_BYTES / 1024 / 1024);
