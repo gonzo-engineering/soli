@@ -1,5 +1,0 @@
-out/
-keys.json
-streams.json
-*.mp3
-!seg_*.mp3

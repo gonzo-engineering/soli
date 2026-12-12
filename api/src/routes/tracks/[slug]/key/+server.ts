@@ -4,20 +4,20 @@ import { supabase } from '$lib/server/supabase';
 import { isUuid } from '@soli/shared/utils';
 import { requireUser } from '$lib/server/auth';
 import { wrapKey } from '$lib/server/track-keys';
-import { json, type RequestHandler } from '@sveltejs/kit';
+import type { RequestHandler } from '@sveltejs/kit';
 
 // The artist's browser encrypts the audio, pins it, then hands over the key and the CID.
 // Only members of the track's artist may do this. The key is wrapped before it is stored.
 export const PUT: RequestHandler = async ({ request, params }) => {
 	const user = await requireUser(request);
-	if (!isUuid(params.slug)) return json({ error: 'Invalid track' }, { status: 400 });
+	if (!isUuid(params.slug)) return Response.json({ error: 'Invalid track' }, { status: 400 });
 
 	const { keyHex, cid } = await request.json().catch(() => ({}));
 	if (typeof keyHex !== 'string' || !/^[0-9a-f]{32}$/.test(keyHex)) {
-		return json({ error: 'keyHex must be 32 hex characters' }, { status: 400 });
+		return Response.json({ error: 'keyHex must be 32 hex characters' }, { status: 400 });
 	}
 	if (typeof cid !== 'string' || !/^[A-Za-z0-9]{10,128}$/.test(cid)) {
-		return json({ error: 'Invalid cid' }, { status: 400 });
+		return Response.json({ error: 'Invalid cid' }, { status: 400 });
 	}
 
 	const member = await loadTrackForMember(user.id, params.slug);
@@ -28,7 +28,7 @@ export const PUT: RequestHandler = async ({ request, params }) => {
 		.upsert({ track_id: params.slug, wrapped_key: wrapKey(params.slug, keyHex) });
 	if (keyError) {
 		console.error('Error saving track key:', keyError);
-		return json({ error: 'Failed to save key' }, { status: 500 });
+		return Response.json({ error: 'Failed to save key' }, { status: 500 });
 	}
 
 	const { error: cidError } = await supabase
@@ -37,8 +37,8 @@ export const PUT: RequestHandler = async ({ request, params }) => {
 		.eq('id', params.slug);
 	if (cidError) {
 		console.error('Error saving track CID:', cidError);
-		return json({ error: 'Failed to save track location' }, { status: 500 });
+		return Response.json({ error: 'Failed to save track location' }, { status: 500 });
 	}
 
-	return json({ success: true });
+	return Response.json({ success: true });
 };

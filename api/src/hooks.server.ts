@@ -3,7 +3,6 @@ import { APP_BASE, DASHBOARD_BASE } from '$lib/server/config';
 import { dev } from '$app/environment';
 
 const domainsWithAccessToAPI = [APP_BASE, DASHBOARD_BASE, 'https://checkout.stripe.com'];
-// `*` does not cover Authorization in browsers, so it has to be named explicitly
 const ALLOWED_HEADERS = '*, Authorization';
 const publicEndpoints = ['/', '/checkout/success'];
 
