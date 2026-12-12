@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { sendCode, verifyCode } from '#lib/remote-functions/login.remote.js';
+	import { sendCode, verifyCode } from '$lib/remote-functions/login.remote';
 
 	let stage: 'enterEmail' | 'enterCode' = $derived(
 		sendCode.result?.success ? 'enterCode' : 'enterEmail'

@@ -1,5 +1,5 @@
-import { createApi } from '#lib/utils/api.js';
-import { withReleases } from '#lib/utils/releases.js';
+import { createApi } from '$lib/utils/api';
+import { withReleases } from '$lib/utils/releases';
 
 export const load = async ({ fetch }) => {
 	const api = createApi(fetch);

@@ -1,4 +1,4 @@
-import { dev } from '$app/env';
+import { dev } from '$app/environment';
 import {
 	APP_DOMAIN,
 	APP_LOCAL_PORT,

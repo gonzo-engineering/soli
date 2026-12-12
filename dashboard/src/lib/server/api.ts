@@ -1,4 +1,4 @@
-import { API_BASE, DASHBOARD_BASE } from '#lib/config.js';
+import { API_BASE, DASHBOARD_BASE } from '$lib/config';
 import { createApiClient } from '@soli/shared/api';
 
 // Dashboard-side API client. The API's CORS check expects the dashboard's origin,

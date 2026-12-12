@@ -1,19 +1,12 @@
-import { version } from '$app/env';
-import { immutable, assets } from '$app/manifest';
-import { asset, resolve } from '$app/paths';
-import { self } from '$app/service-worker';
+import { build, files, version } from '$service-worker';
 
 // Create a unique cache name for this deployment
 const CACHE = `cache-${version}`;
 
-// Manifest paths are relative to the base path (no leading slash), so turn them into
-// absolute pathnames that match `url.pathname` below. Files from `static` are typed as
-// asset paths, which `asset` (not `resolve`) accepts.
-const BUILD = immutable.map((file) => resolve(file.path)); // the app itself
-const FILES = assets.map((file) => asset(file.path)); // everything in `static`
-
-/** @type {string[]} */
-const ASSETS = [...BUILD, ...FILES];
+const ASSETS = [
+	...build, // the app itself
+	...files // everything in `static`
+];
 
 self.addEventListener('install', (event) => {
 	// Create a new cache and add all files to it
@@ -24,7 +17,7 @@ self.addEventListener('install', (event) => {
 
 	console.log('installing service worker for version', version);
 	console.log('caching assets', ASSETS);
-	console.log('caching build', BUILD);
+	console.log('caching build', build);
 
 	event.waitUntil(addFilesToCache());
 });
@@ -48,7 +41,7 @@ self.addEventListener('fetch', (event) => {
 		const url = new URL(event.request.url);
 		const cache = await caches.open(CACHE);
 
-		// build output and static files can always be served from the cache
+		// `build`/`files` can always be served from the cache
 		if (ASSETS.includes(url.pathname)) {
 			const response = await cache.match(url.pathname);
 

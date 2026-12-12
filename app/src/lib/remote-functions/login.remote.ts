@@ -1,6 +1,6 @@
 import { form, getRequestEvent, query } from '$app/server';
 import * as z from 'zod';
-import { createApi } from '#lib/utils/api.js';
+import { createApi } from '$lib/utils/api';
 import { redirect } from '@sveltejs/kit';
 
 export const sendCode = form(

@@ -1,6 +1,6 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
-import { supabase } from '#lib/server/supabase.js';
-import { pinata } from '#lib/server/pinata.js';
+import { supabase } from '$lib/server/supabase';
+import { pinata } from '$lib/server/pinata';
 import { TABLES } from '@soli/shared/config';
 
 export const POST: RequestHandler = async ({ request }) => {

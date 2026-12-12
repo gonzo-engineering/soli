@@ -1,5 +1,5 @@
 import { TABLES } from '@soli/shared/config';
-import { supabase } from '#lib/server/supabase.js';
+import { supabase } from '$lib/server/supabase';
 import { json, type RequestHandler } from '@sveltejs/kit';
 
 export const GET: RequestHandler = async ({ params }) => {
