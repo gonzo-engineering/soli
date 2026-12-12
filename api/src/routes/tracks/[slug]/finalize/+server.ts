@@ -1,17 +1,17 @@
 import { TABLES, TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
 import { sniffMp3 } from '@soli/shared/audio';
+import { isUuid } from '@soli/shared/utils';
 import { rangeReader } from '$lib/server/range-reader';
 import { supabase } from '$lib/server/supabase';
 import { json, type RequestHandler } from '@sveltejs/kit';
 
 const BUCKET = 'tracks';
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Called by the dashboard once a file has been uploaded. Uploads go straight from the browser
 // to storage, so this is where the API looks at what actually arrived: it must be an MP3 and
 // within the size limit. Anything else is deleted along with its track row.
 export const POST: RequestHandler = async ({ params }) => {
-	if (!UUID.test(params.slug ?? '')) return json({ error: 'Invalid track' }, { status: 400 });
+	if (!isUuid(params.slug)) return json({ error: 'Invalid track' }, { status: 400 });
 	const path = `${params.slug}.mp3`;
 
 	const reject = async (error: string) => {

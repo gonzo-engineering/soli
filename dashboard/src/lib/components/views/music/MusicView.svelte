@@ -3,6 +3,7 @@
 	import AddReleaseForm from '../../forms/AddReleaseForm.svelte';
 	import EditReleaseForm from '../../forms/EditReleaseForm.svelte';
 	import UploadTrackForm from '../../forms/UploadTrackForm.svelte';
+	import EditTrackForm from '../../forms/EditTrackForm.svelte';
 	import ReleaseInfo from './ReleaseInfo.svelte';
 	import type { Artist, ReleaseHydrated, Track } from '@soli/shared/types';
 	import TrackInfo from './TrackInfo.svelte';
@@ -26,6 +27,7 @@
 	type ActiveForm =
 		| { type: 'addRelease' }
 		| { type: 'uploadTrack' }
+		| { type: 'editTrack'; trackId: string }
 		| { type: 'editRelease'; releaseId: string }
 		| undefined;
 
@@ -36,6 +38,12 @@
 		if (activeForm?.type !== 'editRelease') return undefined;
 		const releaseId = activeForm.releaseId;
 		return activeArtistReleases.find((r) => r.id === releaseId);
+	});
+
+	const editingTrack = $derived.by(() => {
+		if (activeForm?.type !== 'editTrack') return undefined;
+		const trackId = activeForm.trackId;
+		return activeArtistSongs.find((t) => t.id === trackId);
 	});
 
 	const closeForm = () => (activeForm = undefined);
@@ -91,6 +99,15 @@
 						if (allDone) closeForm();
 					}}
 				/>
+			{:else if activeForm.type === 'editTrack' && editingTrack}
+				<EditTrackForm
+					track={editingTrack}
+					onTrackUpdated={() => {
+						refreshTracks();
+						closeForm();
+						showNotice('ISRC added');
+					}}
+				/>
 			{:else if activeForm.type === 'editRelease' && editingRelease}
 				<EditReleaseForm
 					release={editingRelease}
@@ -140,7 +157,11 @@
 				</div>
 				{#each activeArtistSongs as song}
 					<Card>
-						<TrackInfo {song} {onTrackDeleted} />
+						<TrackInfo
+							{song}
+							{onTrackDeleted}
+							onEditTrack={() => (activeForm = { type: 'editTrack', trackId: song.id })}
+						/>
 					</Card>
 				{/each}
 			</div>

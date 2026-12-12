@@ -5,7 +5,11 @@
 
 	import { deleteTrack } from '$lib/remote-functions/music.remote';
 
-	const { song, onTrackDeleted }: { song: Track; onTrackDeleted: () => void } = $props();
+	const {
+		song,
+		onEditTrack,
+		onTrackDeleted
+	}: { song: Track; onEditTrack: () => void; onTrackDeleted: () => void } = $props();
 
 	let popupMenuOpen = $state(false);
 </script>
@@ -30,6 +34,15 @@
 {#if popupMenuOpen}
 	<PopupWrapper bind:popupMenuOpen>
 		<div>{song.title}</div>
+		<ButtonWrapper
+			label="Edit track"
+			onClickFunction={() => {
+				popupMenuOpen = false;
+				onEditTrack();
+			}}
+		>
+			<div class="menu-option">Edit track</div>
+		</ButtonWrapper>
 		<ButtonWrapper
 			label="Delete track"
 			onClickFunction={async () => {
@@ -71,6 +84,9 @@
 	.isrc.missing {
 		opacity: 0.6;
 		font-style: italic;
+	}
+	.menu-option {
+		padding: 0.5rem 0;
 	}
 	.delete {
 		display: flex;

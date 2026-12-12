@@ -41,3 +41,9 @@ export const normaliseIsrc = (input: string): string | null => {
 /** Display form of a stored ISRC: GBABC2400123 -> GB-ABC-24-00123 */
 export const formatIsrc = (isrc: string) =>
 	`${isrc.slice(0, 2)}-${isrc.slice(2, 5)}-${isrc.slice(5, 7)}-${isrc.slice(7)}`;
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Whether `value` is a string in UUID format (any version, either case) */
+export const isUuid = (value: unknown): value is string =>
+	typeof value === 'string' && UUID_PATTERN.test(value);

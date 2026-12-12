@@ -2,6 +2,12 @@ import { supabase } from '$lib/server/supabase';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { TABLES, TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
 import { normaliseIsrc } from '@soli/shared/utils';
+import {
+	findIsrcOwner,
+	INVALID_ISRC_MESSAGE,
+	ISRC_TAKEN_MESSAGE,
+	UNIQUE_VIOLATION
+} from '$lib/server/isrc';
 
 export const POST: RequestHandler = async ({ request }) => {
 	const { artistId, title, durationSeconds, fileSize, isrc } = await request.json();
@@ -22,7 +28,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (typeof isrc === 'string' && isrc.trim() !== '') {
 		normalisedIsrc = normaliseIsrc(isrc);
 		if (!normalisedIsrc) {
-			return json({ error: 'ISRC is not valid (expected e.g. GB-ABC-24-00123)' }, { status: 400 });
+			return json({ error: INVALID_ISRC_MESSAGE }, { status: 400 });
 		}
 	}
 
@@ -39,31 +45,21 @@ export const POST: RequestHandler = async ({ request }) => {
 		.single();
 
 	if (insertError) {
-		// 23505: unique violation, i.e. this ISRC is already on a track
-		if (insertError.code === '23505' && normalisedIsrc) {
-			const { data: existing } = await supabase
-				.from(TABLES.tracks)
-				.select('id, title, artist_id')
-				.eq('isrc', normalisedIsrc)
-				.maybeSingle();
+		// The ISRC is already on a track
+		if (insertError.code === UNIQUE_VIOLATION && normalisedIsrc) {
+			const owner = await findIsrcOwner(normalisedIsrc, artistId);
 
 			// Only describe the track if it's the uploader's own, never another artist's
-			if (existing && existing.artist_id === artistId) {
+			if (owner.kind === 'own') {
 				return json(
 					{
-						error: `You've already uploaded "${existing.title}" with this ISRC. Add that track to your release instead of uploading it again.`,
-						existingTrackId: existing.id
+						error: `You've already uploaded "${owner.title}" with this ISRC. Add that track to your release instead of uploading it again.`,
+						existingTrackId: owner.trackId
 					},
 					{ status: 409 }
 				);
 			}
-			return json(
-				{
-					error:
-						'This ISRC is already registered on Soli. Contact us if you think that is a mistake.'
-				},
-				{ status: 409 }
-			);
+			return json({ error: ISRC_TAKEN_MESSAGE }, { status: 409 });
 		}
 		return json({ error: 'Failed to create track', detail: insertError.message }, { status: 500 });
 	}

@@ -1,8 +1,7 @@
 import { supabase } from '$lib/server/supabase';
 import { json, type RequestHandler } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid } from '@soli/shared/utils';
 
 // Held while numbers are being swapped, so two tracks never share a number part-way through
 // (in case the table has a unique constraint on release + track number)
@@ -16,11 +15,10 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 	const trackIds: unknown = body?.trackIds;
 
 	if (
-		!releaseId ||
-		!UUID.test(releaseId) ||
+		!isUuid(releaseId) ||
 		!Array.isArray(trackIds) ||
 		trackIds.length === 0 ||
-		!trackIds.every((id) => typeof id === 'string' && UUID.test(id)) ||
+		!trackIds.every(isUuid) ||
 		new Set(trackIds).size !== trackIds.length
 	) {
 		return json({ error: 'Invalid release or track list' }, { status: 400 });
