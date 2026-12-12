@@ -2,10 +2,12 @@
 	import {
 		editRelease,
 		addTrackToRelease,
-		removeTrackFromRelease
+		removeTrackFromRelease,
+		reorderReleaseTracks
 	} from '$lib/remote-functions/music.remote';
-	import { makeImageLink } from '$lib/utils';
+	import { makeImageLink, moveItem } from '$lib/utils';
 	import type { ReleaseHydrated, Track } from '@soli/shared/types';
+	import MoveButtons from './MoveButtons.svelte';
 
 	const {
 		release,
@@ -30,6 +32,32 @@
 	);
 
 	const nextTrackNumber = $derived(release.tracks.length + 1);
+
+	// The order shown. It follows the release, but changes straight away when a track is moved,
+	// without waiting for the save and refresh.
+	let orderedTracks = $derived(release.tracks);
+	let reordering = $state(false);
+	let reorderError = $state<string | null>(null);
+
+	const handleMove = async (index: number, direction: -1 | 1) => {
+		const previous = orderedTracks;
+		const next = moveItem(previous, index, direction);
+		if (next === previous) return;
+
+		orderedTracks = next;
+		reorderError = null;
+		reordering = true;
+		try {
+			await reorderReleaseTracks({ releaseId: release.id, trackIds: next.map((t) => t.id) });
+			onTracksChanged();
+		} catch (err) {
+			console.error(err);
+			orderedTracks = previous;
+			reorderError = "Couldn't save the new track order. Please try again.";
+		} finally {
+			reordering = false;
+		}
+	};
 
 	const handleRemove = async (trackId: string) => {
 		removingTrackId = trackId;
@@ -107,15 +135,25 @@
 	<div class="release-tracks-form">
 		<div class="track-listing">
 			<h4>Tracks on this release</h4>
-			{#if release.tracks.length === 0}
+			{#if reorderError}
+				<p class="error">{reorderError}</p>
+			{/if}
+			{#if orderedTracks.length === 0}
 				<p>No tracks added yet.</p>
 			{:else}
-				{#each release.tracks as track, i (track.id)}
+				{#each orderedTracks as track, i (track.id)}
 					<div class="track-row">
-						<span>{i + 1}. {track.title}</span>
+						<span class="track-title">{i + 1}. {track.title}</span>
+						<MoveButtons
+							label={track.title}
+							index={i}
+							count={orderedTracks.length}
+							disabled={reordering || removingTrackId !== null}
+							onMove={(direction) => handleMove(i, direction)}
+						/>
 						<button
 							type="button"
-							disabled={removingTrackId !== null}
+							disabled={reordering || removingTrackId !== null}
 							onclick={() => handleRemove(track.id)}
 						>
 							{removingTrackId === track.id ? 'Removing...' : 'Remove'}
@@ -175,8 +213,14 @@
 	.track-row {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		gap: 0.5rem;
 		padding: 0.25rem 0;
+	}
+	.track-title {
+		flex: 1;
+	}
+	.error {
+		color: rgb(255, 162, 162);
 	}
 	img {
 		max-width: 300px;

@@ -21,6 +21,8 @@ export interface Track {
 	title: string;
 	ipfs_cid?: string;
 	duration_seconds: number;
+	// International Standard Recording Code, stored without hyphens (e.g. GBABC2400123)
+	isrc?: string;
 }
 
 export interface Release {

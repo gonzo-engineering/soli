@@ -3,6 +3,7 @@
 	import AddReleaseForm from '../../forms/AddReleaseForm.svelte';
 	import EditReleaseForm from '../../forms/EditReleaseForm.svelte';
 	import UploadTrackForm from '../../forms/UploadTrackForm.svelte';
+	import EditTrackForm from '../../forms/EditTrackForm.svelte';
 	import ReleaseInfo from './ReleaseInfo.svelte';
 	import type { Artist, ReleaseHydrated, Track } from '@soli/shared/types';
 	import TrackInfo from './TrackInfo.svelte';
@@ -26,6 +27,7 @@
 	type ActiveForm =
 		| { type: 'addRelease' }
 		| { type: 'uploadTrack' }
+		| { type: 'editTrack'; trackId: string }
 		| { type: 'editRelease'; releaseId: string }
 		| undefined;
 
@@ -36,6 +38,12 @@
 		if (activeForm?.type !== 'editRelease') return undefined;
 		const releaseId = activeForm.releaseId;
 		return activeArtistReleases.find((r) => r.id === releaseId);
+	});
+
+	const editingTrack = $derived.by(() => {
+		if (activeForm?.type !== 'editTrack') return undefined;
+		const trackId = activeForm.trackId;
+		return activeArtistSongs.find((t) => t.id === trackId);
 	});
 
 	const closeForm = () => (activeForm = undefined);
@@ -65,7 +73,23 @@
 				</ButtonWrapper>
 			</div>
 			{#if activeForm.type === 'addRelease'}
-				<AddReleaseForm artistId={activeArtist.id} />
+				<AddReleaseForm
+					artistId={activeArtist.id}
+					availableTracks={activeArtistSongs}
+					onTracksUploaded={refreshTracks}
+					onReleaseAdded={({ trackCount, failedTrackCount }) => {
+						refreshReleases();
+						refreshTracks();
+						closeForm();
+						showNotice(
+							failedTrackCount > 0
+								? `Release added, but ${failedTrackCount} track${failedTrackCount > 1 ? 's' : ''} could not be added to it. Add ${failedTrackCount > 1 ? 'them' : 'it'} by editing the release.`
+								: trackCount > 0
+									? `Release added with ${trackCount} track${trackCount > 1 ? 's' : ''}`
+									: 'Release added'
+						);
+					}}
+				/>
 			{:else if activeForm.type === 'uploadTrack'}
 				<UploadTrackForm
 					artistId={activeArtist.id}
@@ -73,6 +97,15 @@
 						refreshTracks();
 						showNotice(count === 1 ? '1 track uploaded' : `${count} tracks uploaded`);
 						if (allDone) closeForm();
+					}}
+				/>
+			{:else if activeForm.type === 'editTrack' && editingTrack}
+				<EditTrackForm
+					track={editingTrack}
+					onTrackUpdated={() => {
+						refreshTracks();
+						closeForm();
+						showNotice('ISRC added');
 					}}
 				/>
 			{:else if activeForm.type === 'editRelease' && editingRelease}
@@ -124,7 +157,11 @@
 				</div>
 				{#each activeArtistSongs as song}
 					<Card>
-						<TrackInfo {song} {onTrackDeleted} />
+						<TrackInfo
+							{song}
+							{onTrackDeleted}
+							onEditTrack={() => (activeForm = { type: 'editTrack', trackId: song.id })}
+						/>
 					</Card>
 				{/each}
 			</div>

@@ -25,20 +25,20 @@
 	$effect(() => {
 		if (artists?.length === 1 && !dashboardState.activeArtist && !dashboardState.activeLabel) {
 			dashboardState.activeArtist = artists[0];
-			dashboardState.activeSection = 'profile';
+			dashboardState.activeSection = 'music';
 		} else if (
 			labels?.length === 1 &&
 			!dashboardState.activeArtist &&
 			!dashboardState.activeLabel
 		) {
 			dashboardState.activeLabel = labels[0];
-			dashboardState.activeSection = 'profile';
+			dashboardState.activeSection = 'music';
 		}
 	});
 
 	const artistDashboardSections: { id: DashboardSectionId; name: string }[] = [
-		{ id: 'profile', name: 'Profile' },
 		{ id: 'music', name: 'Music' },
+		{ id: 'profile', name: 'Profile' },
 		{ id: 'stats', name: 'Stats' }
 	];
 
@@ -46,6 +46,8 @@
 		{ id: 'profile', name: 'Profile' },
 		{ id: 'artists', name: 'Artists' }
 	];
+
+	const defaultSection: DashboardSectionId = 'music';
 </script>
 
 <svelte:head>
@@ -70,7 +72,7 @@
 							const selectedId = (e.target as HTMLSelectElement).value;
 							dashboardState.activeArtist = artists.find((a) => a.id === selectedId) || null;
 							dashboardState.activeLabel = null;
-							dashboardState.activeSection = 'profile';
+							dashboardState.activeSection = defaultSection;
 						}}
 					>
 						<option value="" disabled selected>Select an artist</option>
@@ -99,7 +101,7 @@
 							const selectedId = (e.target as HTMLSelectElement).value;
 							dashboardState.activeLabel = labels.find((l) => l.id === selectedId) || null;
 							dashboardState.activeArtist = null;
-							dashboardState.activeSection = 'profile';
+							dashboardState.activeSection = defaultSection;
 						}}
 					>
 						<option value="" selected>Select a label</option>
