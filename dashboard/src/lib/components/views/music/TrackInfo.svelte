@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ButtonWrapper, Icon, PopupWrapper } from '@soli/shared/components';
 	import type { Track } from '@soli/shared/types';
-	import { prettifyDuration } from '@soli/shared/utils';
+	import { formatIsrc, prettifyDuration } from '@soli/shared/utils';
 
 	import { deleteTrack } from '$lib/remote-functions/music.remote';
 
@@ -12,7 +12,12 @@
 
 <div class="song-wrapper">
 	<div class="song-details-wrapper">
-		<div>{song.title}</div>
+		<div class="song-title">
+			<div>{song.title}</div>
+			<small class="isrc" class:missing={!song.isrc}>
+				{song.isrc ? `ISRC ${formatIsrc(song.isrc)}` : 'No ISRC'}
+			</small>
+		</div>
 		<div>
 			<small>{prettifyDuration(song.duration_seconds)}</small>
 		</div>
@@ -53,7 +58,19 @@
 	}
 	small {
 		font-weight: 500;
-		font-size: 70%;
+		font-size: 50%;
+	}
+	.song-title {
+		display: flex;
+		flex-direction: column;
+	}
+	.isrc {
+		font-family: monospace;
+		font-weight: 400;
+	}
+	.isrc.missing {
+		opacity: 0.6;
+		font-style: italic;
 	}
 	.delete {
 		display: flex;

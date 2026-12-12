@@ -2,6 +2,9 @@
 	import { API_BASE } from '$lib/config';
 	import { supabase } from '$lib/supabase';
 	import { parseBlob } from 'music-metadata';
+	import { explainNotMp3, sniffMp3Blob } from '@soli/shared/audio';
+	import { TRACK_UPLOAD_MAX_BYTES, TRACK_UPLOAD_MIME_TYPE } from '@soli/shared/config';
+	import { normaliseIsrc } from '@soli/shared/utils';
 
 	const {
 		artistId,
@@ -15,35 +18,78 @@
 		id: string;
 		file: File;
 		title: string;
+		// Optional. Prefilled from the file's tags when it has one.
+		isrc: string;
+		durationSeconds: number;
 		status: 'pending' | 'uploading' | 'done' | 'error';
 		error?: string;
 	};
 
 	const CONCURRENCY = 3;
+	const MAX_MB = Math.round(TRACK_UPLOAD_MAX_BYTES / 1024 / 1024);
 
 	let items = $state<UploadItem[]>([]);
 	let error = $state<string | null>(null);
+	let rejected = $state<string[]>([]);
 	let isDragging = $state(false);
 	let isUploading = $state(false);
 
+	// An ISRC is optional, but if one is entered it has to be valid and not used twice here.
+	// (The API also rejects an ISRC that is already on a track in the catalogue.)
+	const isrcProblem = (item: UploadItem) => {
+		if (item.isrc.trim() === '') return null;
+		const isrc = normaliseIsrc(item.isrc);
+		if (!isrc) return 'Not a valid ISRC. It should look like GB-ABC-24-00123.';
+		const sameIsrcCount = items.filter(
+			(other) => other.status !== 'done' && normaliseIsrc(other.isrc) === isrc
+		).length;
+		return sameIsrcCount > 1 ? 'Another track in this list has the same ISRC.' : null;
+	};
+
 	const queueable = $derived(items.filter((i) => i.status === 'pending' || i.status === 'error'));
 
-	const addFiles = (files: FileList | File[] | null | undefined) => {
+	// Why a file can't be uploaded, or null if it can. Looks at the file's bytes, not its name or
+	// the browser's reported type: a renamed WAV reports itself as audio/mpeg.
+	const problemWith = async (file: File): Promise<string | null> => {
+		if (!(await sniffMp3Blob(file))) return await explainNotMp3(file);
+		if (file.size > TRACK_UPLOAD_MAX_BYTES) {
+			return `is ${Math.round(file.size / 1024 / 1024)} MB, over the ${MAX_MB} MB limit.`;
+		}
+		return null;
+	};
+
+	const addFiles = async (files: FileList | File[] | null | undefined) => {
 		if (!files) return;
-		const all = Array.from(files);
-		const audio = all.filter((f) => f.type.startsWith('audio/'));
-		const skipped = all.length - audio.length;
+		error = null;
+		const rejections: string[] = [];
 
-		error = skipped > 0 ? `${skipped} non-audio file${skipped > 1 ? 's' : ''} skipped` : null;
+		for (const file of Array.from(files)) {
+			const problem = await problemWith(file);
+			if (problem) {
+				rejections.push(`${file.name} ${problem}`);
+				continue;
+			}
+			let durationSeconds = 0;
+			let isrc = '';
+			try {
+				const metadata = await parseBlob(file);
+				durationSeconds = Math.round(metadata.format.duration ?? 0);
+				isrc = metadata.common.isrc?.[0] ?? '';
+			} catch {
+				console.warn('Could not read audio tags for', file.name);
+			}
 
-		for (const file of audio) {
 			items.push({
 				id: crypto.randomUUID(),
 				file,
 				title: file.name.replace(/\.[^/.]+$/, ''),
+				isrc,
+				durationSeconds,
 				status: 'pending'
 			});
 		}
+
+		rejected = rejections;
 	};
 
 	const removeItem = (id: string) => {
@@ -56,18 +102,16 @@
 		let trackId: string | undefined;
 
 		try {
-			let durationSeconds = 0;
-			try {
-				const metadata = await parseBlob(item.file);
-				durationSeconds = Math.round(metadata.format.duration ?? 0);
-			} catch {
-				console.warn('Could not parse audio duration for', item.file.name);
-			}
-
 			const prepareResponse = await fetch(`${API_BASE}/tracks/upload-url`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ artistId, title: item.title.trim(), durationSeconds })
+				body: JSON.stringify({
+					artistId,
+					title: item.title.trim(),
+					durationSeconds: item.durationSeconds,
+					fileSize: item.file.size,
+					isrc: item.isrc.trim()
+				})
 			});
 
 			if (!prepareResponse.ok) {
@@ -78,11 +122,29 @@
 			const prepared = await prepareResponse.json();
 			trackId = prepared.trackId;
 
+			// Always send as audio/mpeg: browsers report MP3s inconsistently (audio/mp3, or nothing)
 			const { error: storageError } = await supabase.storage
 				.from('tracks')
-				.uploadToSignedUrl(prepared.fileName, prepared.token, item.file);
+				.uploadToSignedUrl(prepared.fileName, prepared.token, item.file, {
+					contentType: TRACK_UPLOAD_MIME_TYPE
+				});
 
-			if (storageError) throw new Error('File upload failed');
+			if (storageError) {
+				const reason = storageError.message.toLowerCase();
+				if (reason.includes('maximum allowed size')) {
+					throw new Error(`Track is too large (limit is ${MAX_MB} MB)`);
+				}
+				throw new Error('File upload failed');
+			}
+
+			// The file went straight to storage, so ask the API to check what actually arrived
+			const finalizeResponse = await fetch(`${API_BASE}/tracks/${trackId}/finalize`, {
+				method: 'POST'
+			});
+			if (!finalizeResponse.ok) {
+				const data = await finalizeResponse.json().catch(() => ({}));
+				throw new Error(data.error ?? 'Could not verify the upload');
+			}
 
 			item.status = 'done';
 		} catch (err) {
@@ -115,6 +177,10 @@
 
 		if (queueable.some((i) => !i.title.trim())) {
 			error = 'Every track needs a title';
+			return;
+		}
+		if (queueable.some((i) => isrcProblem(i))) {
+			error = 'Fix the ISRC on the tracks marked below, or clear it.';
 			return;
 		}
 
@@ -170,6 +236,14 @@
 	<p class="error">{error}</p>
 {/if}
 
+{#if rejected.length > 0}
+	<ul class="error rejected" aria-label="Files that were not added">
+		{#each rejected as message (message)}
+			<li>{message}</li>
+		{/each}
+	</ul>
+{/if}
+
 <form onsubmit={handleSubmit}>
 	<div
 		class="drop-zone"
@@ -178,15 +252,15 @@
 		ondragleave={handleDragLeave}
 		ondrop={handleDrop}
 		role="region"
-		aria-label="Audio file drop zone"
+		aria-label="MP3 file drop zone"
 	>
-		<div>Drag and drop audio files here</div>
+		<div>Drag and drop MP3 files here</div>
 		<div>or</div>
 		<label class="file-input-label">
 			Browse
 			<input
 				type="file"
-				accept="audio/*"
+				accept="audio/mpeg,.mp3"
 				multiple
 				disabled={isUploading}
 				onchange={(e) => {
@@ -196,6 +270,7 @@
 				}}
 			/>
 		</label>
+		<small class="hint">MP3 only, up to {MAX_MB} MB per track.</small>
 	</div>
 
 	{#if items.length > 0}
@@ -218,6 +293,20 @@
 							Remove
 						</button>
 					</div>
+					<input
+						type="text"
+						class="isrc"
+						aria-label={`ISRC for ${item.file.name} (optional)`}
+						placeholder="ISRC (optional), e.g. GB-ABC-24-00123"
+						maxlength="20"
+						autocomplete="off"
+						spellcheck="false"
+						bind:value={item.isrc}
+						disabled={isUploading || item.status === 'done'}
+					/>
+					{#if isrcProblem(item)}
+						<small class="status problem">{isrcProblem(item)}</small>
+					{/if}
 					<small class="status">{statusLabel(item)}</small>
 				</li>
 			{/each}
@@ -297,10 +386,26 @@
 	.status {
 		font-size: 0.75rem;
 	}
+	.isrc {
+		font-family: monospace;
+	}
+	.status.problem {
+		color: rgb(255, 162, 162);
+	}
 	.item.failed .status {
 		color: rgb(255, 162, 162);
 	}
 	.error {
 		color: rgb(255, 162, 162);
+	}
+	.rejected {
+		list-style: none;
+		padding: 0;
+		margin: 0.5rem 0;
+	}
+	.hint {
+		display: block;
+		margin-top: 0.75rem;
+		opacity: 0.7;
 	}
 </style>

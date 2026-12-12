@@ -24,3 +24,20 @@ export const prettifyDuration = (durationInSeconds: number) => {
 	const seconds = durationInSeconds % 60;
 	return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
 };
+
+// ISRC: 2-letter country code, 3-character registrant, 2-digit year, 5-digit designation.
+// Written with or without hyphens (GB-ABC-24-00123); stored without, in capitals.
+const ISRC_PATTERN = /^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/;
+
+/** The ISRC in its stored form (GBABC2400123), or null if the input isn't a valid ISRC. */
+export const normaliseIsrc = (input: string): string | null => {
+	const cleaned = input
+		.replace(/^\s*isrc[:\s]*/i, '')
+		.replace(/[\s-]/g, '')
+		.toUpperCase();
+	return ISRC_PATTERN.test(cleaned) ? cleaned : null;
+};
+
+/** Display form of a stored ISRC: GBABC2400123 -> GB-ABC-24-00123 */
+export const formatIsrc = (isrc: string) =>
+	`${isrc.slice(0, 2)}-${isrc.slice(2, 5)}-${isrc.slice(5, 7)}-${isrc.slice(7)}`;
