@@ -3,11 +3,12 @@ import { APP_BASE, DASHBOARD_BASE } from '$lib/server/config';
 import { dev } from '$app/environment';
 
 const domainsWithAccessToAPI = [APP_BASE, DASHBOARD_BASE, 'https://checkout.stripe.com'];
+const ALLOWED_HEADERS = '*, Authorization';
 const publicEndpoints = ['/', '/checkout/success'];
 
 const appendHeaders = (response: Response, origin: string | null) => {
 	response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
-	response.headers.set('Access-Control-Allow-Headers', '*');
+	response.headers.set('Access-Control-Allow-Headers', ALLOWED_HEADERS);
 	if (origin && domainsWithAccessToAPI.includes(origin)) {
 		response.headers.set('Access-Control-Allow-Origin', origin);
 	}
@@ -24,7 +25,7 @@ export const handle: Handle = async ({ resolve, event }) => {
 				'Access-Control-Allow-Origin':
 					origin && domainsWithAccessToAPI.includes(origin) ? origin : '',
 				'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
-				'Access-Control-Allow-Headers': '*'
+				'Access-Control-Allow-Headers': ALLOWED_HEADERS
 			}
 		});
 	}

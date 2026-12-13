@@ -5,6 +5,7 @@
 	import { userState } from '$lib/global/state.svelte';
 	import { getHydratedRelease } from '$lib/remote-functions/releases.remote';
 	import AudioPlayer from '../audio-player/AudioPlayer.svelte';
+	import PlaybackError from '../audio-player/PlaybackError.svelte';
 	import { page } from '$app/state';
 
 	let {
@@ -41,6 +42,7 @@
 </script>
 
 <nav>
+	<PlaybackError />
 	{#if userState.activeSong && userState.activeSongRelease && userProfileData.tokens_balance && userState.activeSongUrl && userId && userProfileData.pay_per_stream && currentReleaseHydrated}
 		<AudioPlayer
 			{userId}

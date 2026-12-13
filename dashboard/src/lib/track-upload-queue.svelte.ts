@@ -1,12 +1,15 @@
 import { API_BASE } from '$lib/config';
-import { supabase } from '$lib/supabase';
+import { pinDirectory } from '$lib/pin-directory';
+import { getApiAccessToken } from '$lib/remote-functions/login.remote';
 import { parseBlob } from 'music-metadata';
-import { explainNotMp3, sniffMp3Blob } from '@soli/shared/audio';
 import {
-	STORAGE_BUCKETS,
-	TRACK_UPLOAD_MAX_BYTES,
-	TRACK_UPLOAD_MIME_TYPE
-} from '@soli/shared/config';
+	encryptMp3ToHls,
+	explainNotMp3,
+	HLS_PLAYLIST_NAME,
+	keyUriFor,
+	sniffMp3Blob
+} from '@soli/shared/audio';
+import { TRACK_UPLOAD_MAX_BYTES } from '@soli/shared/config';
 import type { Track } from '@soli/shared/types';
 import { normaliseIsrc } from '@soli/shared/utils';
 import { moveItem } from '$lib/utils';
@@ -177,6 +180,27 @@ export class TrackUploadQueue {
 		return { succeeded, failed: queue.length - succeeded };
 	}
 
+	// Sends a JSON request to the API as the signed-in artist. Throws with the API's message.
+	async #api<T>(path: string, method: string, body: unknown, fallback: string): Promise<T> {
+		const accessToken = await getApiAccessToken();
+		if (!accessToken) throw new Error('You are signed out. Sign in again to upload.');
+
+		const response = await fetch(`${API_BASE}${path}`, {
+			method,
+			headers: {
+				'Content-Type': 'application/json',
+				Authorization: `Bearer ${accessToken}`
+			},
+			body: JSON.stringify(body)
+		});
+		const data = await response.json().catch(() => ({}));
+		if (!response.ok) throw new Error(data.error ?? fallback);
+		return data as T;
+	}
+
+	// The audio is encrypted here, in the browser. Only ciphertext and a playlist are pinned to
+	// IPFS; the key goes to the API, which hands it out to listeners who have paid for a play.
+	// Soli never holds a playable copy of the file.
 	async #upload(item: QueueItem) {
 		if (!item.file) return;
 		item.status = 'uploading';
@@ -184,49 +208,50 @@ export class TrackUploadQueue {
 		let trackId: string | undefined;
 
 		try {
-			const prepareResponse = await fetch(`${API_BASE}/tracks/upload-url`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
+			const prepared = await this.#api<{ trackId: string }>(
+				'/tracks/prepare',
+				'POST',
+				{
 					artistId: this.#getArtistId(),
 					title: item.title.trim(),
 					durationSeconds: item.durationSeconds,
 					fileSize: item.file.size,
 					isrc: item.isrc.trim()
-				})
-			});
-
-			if (!prepareResponse.ok) {
-				const data = await prepareResponse.json().catch(() => ({}));
-				throw new Error(data.error ?? 'Failed to prepare upload');
-			}
-
-			const prepared = await prepareResponse.json();
+				},
+				'Failed to prepare upload'
+			);
 			trackId = prepared.trackId;
 
-			// Always send as audio/mpeg: browsers report MP3s inconsistently (audio/mp3, or nothing)
-			const { error: storageError } = await supabase.storage
-				.from(STORAGE_BUCKETS.tracks)
-				.uploadToSignedUrl(prepared.fileName, prepared.token, item.file, {
-					contentType: TRACK_UPLOAD_MIME_TYPE
-				});
-
-			if (storageError) {
-				const reason = storageError.message.toLowerCase();
-				if (reason.includes('maximum allowed size')) {
-					throw new Error(`Track is too large (limit is ${MAX_MB} MB)`);
-				}
-				throw new Error('File upload failed');
+			const mp3 = new Uint8Array(await item.file.arrayBuffer());
+			let encrypted;
+			try {
+				encrypted = await encryptMp3ToHls(mp3, { keyUrl: keyUriFor(trackId) });
+			} catch {
+				throw new Error('Could not read this MP3. Try re-exporting it.');
 			}
 
-			// The file went straight to storage, so ask the API to check what actually arrived
-			const finalizeResponse = await fetch(`${API_BASE}/tracks/${trackId}/finalize`, {
-				method: 'POST'
-			});
-			if (!finalizeResponse.ok) {
-				const data = await finalizeResponse.json().catch(() => ({}));
-				throw new Error(data.error ?? 'Could not verify the upload');
-			}
+			const { url } = await this.#api<{ url: string }>(
+				`/tracks/${trackId}/pin-url`,
+				'POST',
+				{},
+				'Failed to prepare the upload'
+			);
+			const cid = await pinDirectory(
+				url,
+				trackId,
+				encrypted.files.map((file) => ({
+					...file,
+					type: file.name === HLS_PLAYLIST_NAME ? 'application/vnd.apple.mpegurl' : 'audio/mpeg'
+				}))
+			);
+
+			// Until this succeeds the track has no key and no location, so it can't be played
+			await this.#api(
+				`/tracks/${trackId}/key`,
+				'PUT',
+				{ keyHex: encrypted.keyHex, cid },
+				'Could not save the track'
+			);
 
 			item.trackId = trackId;
 			item.status = 'done';
@@ -235,7 +260,7 @@ export class TrackUploadQueue {
 			item.error = err instanceof Error ? err.message : 'Upload failed';
 			console.error(err);
 
-			// The API creates the track row before the file arrives, so remove it
+			// The API creates the track row before the audio is pinned, so remove it
 			// on failure to avoid orphaned rows (and duplicates when retrying)
 			if (trackId) {
 				await fetch(`${API_BASE}/tracks/${trackId}`, { method: 'DELETE' }).catch(() => {});
