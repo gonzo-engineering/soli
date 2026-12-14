@@ -1,5 +1,5 @@
 import { form, getRequestEvent, query } from '$app/server';
-import type { TrackHydrated } from '@soli/shared/types';
+import type { ReleaseHydrated, TrackHydrated } from '@soli/shared/types';
 import { API_BASE, REQUEST_HEADER_BOILERPLATE } from '$lib/global/config';
 import * as z from 'zod';
 import { requireAuth } from './auth-check';
@@ -33,10 +33,30 @@ export const toggleFollowedArtist = form(
 	}
 );
 
+/** The signed-in listener's collection (liked releases), in full. Guests get an empty list. */
+export const getLikedReleases = query(async (): Promise<ReleaseHydrated[]> => {
+	const userId = getRequestEvent().locals.user?.id;
+	return userId ? createApi(fetch).user.likedReleases(userId) : [];
+});
+
+/** Just the IDs, which is all a like button needs. See `getLikedTrackIds`. */
+export const getLikedReleaseIds = query(async (): Promise<string[]> => {
+	const likedReleases = await getLikedReleases();
+	return likedReleases.map((release) => release.id);
+});
+
 export const toggleLikedRelease = form(
 	ToggleLikedReleaseForm,
 	async ({ releaseId, addOrRemove }) => {
-		await createApi(fetch).setLikedRelease(requireAuth().id, releaseId, addOrRemove);
+		const api = createApi(fetch);
+		const userId = requireAuth().id;
+
+		await api.setLikedRelease(userId, releaseId, addOrRemove);
+
+		// A single-flight mutation: the fresh lists travel back in this same response.
+		const likedReleases = await api.user.likedReleases(userId);
+		getLikedReleases().set(likedReleases);
+		getLikedReleaseIds().set(likedReleases.map((release) => release.id));
 	}
 );
 

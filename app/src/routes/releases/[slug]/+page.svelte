@@ -49,7 +49,7 @@
 			</div>
 		</div>
 		{#if data.profileData}
-			<ReleaseLikeButton releaseId={release.id} likedReleases={data.likedReleases} />
+			<ReleaseLikeButton releaseId={release.id} />
 		{/if}
 	</div>
 
@@ -121,7 +121,6 @@
 		display: flex;
 		flex-direction: row;
 		justify-content: space-between;
-		align-items: center;
 		gap: 1rem;
 	}
 	.upcoming-release-indicator {

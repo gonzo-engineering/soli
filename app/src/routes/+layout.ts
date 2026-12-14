@@ -43,7 +43,6 @@ export const load: LayoutLoad = async ({ fetch, data, depends }) => {
 		collections: data.collections,
 		followedArtists: data.followedArtists,
 		linkedArtists: data.linkedArtists,
-		likedReleases: data.likedReleases,
 		mixtapes: data.mixtapes
 	};
 };

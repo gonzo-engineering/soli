@@ -5,7 +5,6 @@ import type {
 	Listener,
 	MixtapeHydrated,
 	Release,
-	ReleaseHydrated,
 	Track
 } from '@soli/shared/types';
 
@@ -28,7 +27,6 @@ export interface UserData {
 	session: Session;
 	profileData: Listener;
 	collections: CollectionHydrated[];
-	likedReleases: ReleaseHydrated[];
 	mixtapes: MixtapeHydrated[];
 	followedArtists: string[];
 	linkedArtists: ArtistHydrated[];
