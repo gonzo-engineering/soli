@@ -1,13 +1,18 @@
 <script lang="ts">
 	import CircleCard from '$lib/components/CircleCard.svelte';
 	import GridWrapper from '$lib/components/GridWrapper.svelte';
+	import { getFollowedArtistIds } from '$lib/remote-functions/user.remote';
 	import { makeImageLink } from '$lib/utils/index.js';
 	import type { Artist } from '@soli/shared/types';
 
 	let { data } = $props();
 
-	const followedArtists = data.artists.filter((artist) => data.followedArtists.includes(artist.id));
-	const otherArtists = data.artists.filter((artist) => !data.followedArtists.includes(artist.id));
+	// A query, not layout data, so following someone elsewhere is reflected here straight away
+	const followedIds = $derived(await getFollowedArtistIds());
+	const followedArtists = $derived(
+		data.artists.filter((artist) => followedIds.includes(artist.id))
+	);
+	const otherArtists = $derived(data.artists.filter((artist) => !followedIds.includes(artist.id)));
 </script>
 
 <svelte:head>

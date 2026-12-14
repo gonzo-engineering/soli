@@ -2,12 +2,12 @@ import type { PageServerLoad } from './$types';
 import { createApi } from '$lib/utils/api';
 import { uniqueGenres, withReleases } from '$lib/utils/releases';
 
-export const load: PageServerLoad = async ({ parent, fetch }) => {
+export const load: PageServerLoad = async ({ locals, fetch }) => {
 	const api = createApi(fetch);
 
-	// followedArtists (IDs) already comes from the root layout
-	const [{ followedArtists: followedArtistIDs }, allArtists, releases, labels] = await Promise.all([
-		parent(),
+	const userId = locals.user?.id;
+	const [followedArtistIDs, allArtists, releases, labels] = await Promise.all([
+		userId ? api.user.following(userId) : ([] as string[]),
 		api.artists(),
 		api.releases(),
 		api.labels()

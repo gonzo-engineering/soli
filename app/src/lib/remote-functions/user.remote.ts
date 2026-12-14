@@ -20,16 +20,29 @@ const ToggleFollowedArtistForm = z.object({
 	addOrRemove: z.enum(['add', 'remove'])
 });
 
+/** The IDs of the artists the signed-in listener follows. Guests get an empty list. */
+export const getFollowedArtistIds = query(async (): Promise<string[]> => {
+	const userId = getRequestEvent().locals.user?.id;
+	return userId ? createApi(fetch).user.following(userId) : [];
+});
+
 export const toggleFollowedArtist = form(
 	ToggleFollowedArtistForm,
 	async ({ artistID, addOrRemove }) => {
 		const userId = requireAuth().id;
 
-		await fetch(`${API_BASE}/users/${userId}/following`, {
+		const response = await fetch(`${API_BASE}/users/${userId}/following`, {
 			method: addOrRemove === 'remove' ? 'DELETE' : 'POST',
 			headers: REQUEST_HEADER_BOILERPLATE,
 			body: JSON.stringify({ artistId: artistID })
 		});
+
+		if (!response.ok) {
+			throw new Error(`Could not ${addOrRemove} followed artist (${response.status})`);
+		}
+
+		// A single-flight mutation: the fresh list travels back in this same response.
+		getFollowedArtistIds().set(await createApi(fetch).user.following(userId));
 	}
 );
 

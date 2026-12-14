@@ -28,7 +28,6 @@ export interface UserData {
 	profileData: Listener;
 	collections: CollectionHydrated[];
 	mixtapes: MixtapeHydrated[];
-	followedArtists: string[];
 	linkedArtists: ArtistHydrated[];
 }
 

@@ -4,9 +4,8 @@
 
 	let { trackID }: { trackID: string } = $props();
 
-	// Prevents duplicate form IDs for kindred TrackLikeButton components on the same page
-	const trackRandomKey = Math.random().toString(36).substring(2, 15);
-	const likeForm = toggleLikedTrack.for(trackRandomKey);
+	const uid = $props.id();
+	const likeForm = toggleLikedTrack.for(uid);
 
 	// Every button shares this one query, so the list is fetched once however many hearts are on screen
 	const likedIds = getLikedTrackIds();

@@ -41,7 +41,6 @@ export const load: LayoutLoad = async ({ fetch, data, depends }) => {
 		user,
 		profileData: data.profileData,
 		collections: data.collections,
-		followedArtists: data.followedArtists,
 		linkedArtists: data.linkedArtists,
 		mixtapes: data.mixtapes
 	};

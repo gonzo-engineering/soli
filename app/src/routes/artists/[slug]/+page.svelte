@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ArtistHydrated, Release } from '@soli/shared/types';
 	import { decideIconKeyFromLink, makeImageLink } from '$lib/utils';
-	import { toggleFollowedArtist } from '$lib/remote-functions/user.remote';
+	import { getFollowedArtistIds, toggleFollowedArtist } from '$lib/remote-functions/user.remote';
 	import BreadcrumbLinks from '$lib/components/layout/BreadcrumbLinks.svelte';
 	import type { UserData } from '$lib/global/state.svelte';
 	import GridWrapper from '$lib/components/GridWrapper.svelte';
@@ -16,6 +16,9 @@
 			artist: ArtistHydrated;
 		};
 	} = $props();
+
+	const followedIds = getFollowedArtistIds();
+	const isFollowing = $derived((await followedIds).includes(data.artist.id));
 
 	const sortReleasesByDate = (releases: Release[]) => {
 		return releases.sort((a, b) => {
@@ -69,19 +72,38 @@
 		{#if data.profileData}
 			<div class="follow-artist-section">
 				<div>
-					You are {data.followedArtists.includes(data.artist.id) ? 'following' : 'not following'} this
-					artist.
+					You are {isFollowing ? 'following' : 'not following'} this artist.
 				</div>
-				<form {...toggleFollowedArtist}>
+				<form
+					{...toggleFollowedArtist.enhance(async (form) => {
+						const artistId = data.artist.id;
+						const wasFollowing = isFollowing;
+
+						try {
+							// The text and button flip straight away. SvelteKit swaps in the server's list when
+							// the response arrives, or drops the override if the request fails.
+							await form
+								.submit()
+								.updates(
+									followedIds.withOverride((ids) =>
+										wasFollowing ? ids.filter((id) => id !== artistId) : [...ids, artistId]
+									)
+								);
+						} catch (error) {
+							// Caught here so a failed follow doesn't replace the page with SvelteKit's error page
+							console.error('Could not update followed artists', error);
+						}
+					})}
+				>
 					<input {...toggleFollowedArtist.fields.artistID.as('hidden', data.artist.id)} />
 					<input
 						{...toggleFollowedArtist.fields.addOrRemove.as(
 							'hidden',
-							data.followedArtists.includes(data.artist.id) ? 'remove' : 'add'
+							isFollowing ? 'remove' : 'add'
 						)}
 					/>
 					<button type="submit">
-						{data.followedArtists.includes(data.artist.id) ? 'Unfollow' : 'Follow'}
+						{isFollowing ? 'Unfollow' : 'Follow'}
 					</button>
 				</form>
 			</div>

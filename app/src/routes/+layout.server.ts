@@ -14,10 +14,9 @@ const orElse = <T>(promise: Promise<T>, fallback: T) =>
 	});
 
 const loadUserData = async (api: Api, userId: string) => {
-	const [profileData, collections, followedArtists, mixtapes, linkedArtists] = await Promise.all([
+	const [profileData, collections, mixtapes, linkedArtists] = await Promise.all([
 		orElse<Listener | null>(api.user.profile(userId), null),
 		orElse<CollectionHydrated[]>(api.user.collections(userId), []),
-		orElse<string[]>(api.user.following(userId), []),
 		orElse<MixtapeHydrated[]>(api.user.mixtapes(userId), []),
 		orElse<ArtistHydrated[]>(api.user.artists(userId), [])
 	]);
@@ -25,7 +24,6 @@ const loadUserData = async (api: Api, userId: string) => {
 	return {
 		profileData,
 		collections,
-		followedArtists,
 		mixtapes,
 		linkedArtists
 	};
@@ -34,7 +32,6 @@ const loadUserData = async (api: Api, userId: string) => {
 const noUserData = {
 	profileData: null as Listener | null,
 	collections: [] as CollectionHydrated[],
-	followedArtists: [] as string[],
 	mixtapes: [] as MixtapeHydrated[],
 	linkedArtists: [] as ArtistHydrated[]
 };
