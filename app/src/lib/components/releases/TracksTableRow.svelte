@@ -28,7 +28,7 @@
 
 <tr>
 	<td>{i || ''}</td>
-	<td>{track.title}</td>
+	<td><div class="track-title">{track.title}</div></td>
 	{#if showReleaseAndArtist}
 		<td class="hide-on-mobile"
 			><a href={`/releases/${track.release.id}`}>{track.release.title}</a></td
@@ -73,6 +73,10 @@
 {/if}
 
 <style>
+	.track-title {
+		max-width: 50cqw;
+		overflow-wrap: anywhere;
+	}
 	tr {
 		line-height: 1.1;
 	}

@@ -17,38 +17,44 @@
 	} = $props();
 </script>
 
-<table>
-	<thead>
-		<tr>
-			<th>#</th>
-			<th>Track</th>
-			{#if showReleaseAndArtist}
-				<th class="hide-on-mobile">Release</th>
-				<th>Artist</th>
-			{/if}
-			<th>Duration</th>
-			<th></th>
-			{#if userProfile}
+<div class="table-wrapper">
+	<table>
+		<thead>
+			<tr>
+				<th>#</th>
+				<th>Track</th>
+				{#if showReleaseAndArtist}
+					<th class="hide-on-mobile">Release</th>
+					<th>Artist</th>
+				{/if}
+				<th>Duration</th>
 				<th></th>
-				<th></th>
-			{/if}
-		</tr>
-	</thead>
-	<tbody>
-		{#each tracks as track, i}
-			<TrackTableRow
-				i={i + 1}
-				{track}
-				{showReleaseAndArtist}
-				{userProfile}
-				mixtapes={userMixtapes}
-				{releaseIsNotOutYet}
-			/>
-		{/each}
-	</tbody>
-</table>
+				{#if userProfile}
+					<th></th>
+					<th></th>
+				{/if}
+			</tr>
+		</thead>
+		<tbody>
+			{#each tracks as track, i}
+				<TrackTableRow
+					i={i + 1}
+					{track}
+					{showReleaseAndArtist}
+					{userProfile}
+					mixtapes={userMixtapes}
+					{releaseIsNotOutYet}
+				/>
+			{/each}
+		</tbody>
+	</table>
+</div>
 
 <style>
+	/* Lets the track title cap itself at a share of the table's width (see TracksTableRow) */
+	.table-wrapper {
+		container-type: inline-size;
+	}
 	table {
 		width: 100%;
 		border-collapse: collapse;
