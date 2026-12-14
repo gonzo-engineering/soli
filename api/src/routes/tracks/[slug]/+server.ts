@@ -88,7 +88,35 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 	return Response.json({ success: true, title, isrc: addingIsrc ? isrc : track.isrc });
 };
 
-export const DELETE: RequestHandler = async ({ params }) => {
+// Deletes a track. Only a member of the track's artist may do this. The upload queue uses it to
+// clean up a track whose upload failed. A track that has been streamed is refused: deleting it
+// would take its play history, and so the artist's earnings records, with it.
+export const DELETE: RequestHandler = async ({ params, request }) => {
+	const user = await requireUser(request);
+
+	if (!isUuid(params.slug)) {
+		return Response.json({ error: 'Invalid track ID' }, { status: 400 });
+	}
+
+	const track = await loadTrackForMember(user.id, params.slug);
+	if ('response' in track) return track.response;
+
+	const { data: streams, error: streamsError } = await supabase
+		.from(TABLES.streams)
+		.select('id')
+		.eq('track_id', params.slug)
+		.limit(1);
+	if (streamsError) {
+		console.error('Error checking track streams:', streamsError);
+		return Response.json({ error: 'Failed to delete track' }, { status: 500 });
+	}
+	if (streams.length > 0) {
+		return Response.json(
+			{ error: 'This track has been streamed, so it can’t be deleted' },
+			{ status: 409 }
+		);
+	}
+
 	const { error } = await supabase.from(TABLES.tracks).delete().eq('id', params.slug);
 
 	if (error) {

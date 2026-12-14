@@ -1,9 +1,12 @@
 import { TABLES } from '@soli/shared/config';
 import { supabase } from '$lib/server/supabase';
+import { isUuid } from '@soli/shared/utils';
+import { requireSelf } from '$lib/server/auth';
 import type { RequestHandler } from '@sveltejs/kit';
 
-export const GET: RequestHandler = async ({ params }) => {
-	const maybeUserID = params.slug;
+// A listener's liked tracks are theirs alone to read and change.
+export const GET: RequestHandler = async ({ request, params }) => {
+	const { id: maybeUserID } = await requireSelf(request, params.slug);
 
 	const { data: likedTrackIDs, error: likedTrackIDsError } = await supabase
 		.from(TABLES.likedTracks)
@@ -30,11 +33,11 @@ export const GET: RequestHandler = async ({ params }) => {
 };
 
 export const POST: RequestHandler = async ({ params, request }) => {
-	const maybeUserID = params.slug;
+	const { id: maybeUserID } = await requireSelf(request, params.slug);
 
-	const { trackId } = await request.json();
+	const { trackId } = await request.json().catch(() => ({}));
 
-	if (!trackId) {
+	if (!isUuid(trackId)) {
 		return Response.json({ error: 'Missing track ID' }, { status: 400 });
 	}
 
@@ -50,11 +53,11 @@ export const POST: RequestHandler = async ({ params, request }) => {
 };
 
 export const DELETE: RequestHandler = async ({ params, request }) => {
-	const maybeUserID = params.slug;
+	const { id: maybeUserID } = await requireSelf(request, params.slug);
 
-	const { trackId } = await request.json();
+	const { trackId } = await request.json().catch(() => ({}));
 
-	if (!trackId) {
+	if (!isUuid(trackId)) {
 		return Response.json({ error: 'Missing track ID' }, { status: 400 });
 	}
 

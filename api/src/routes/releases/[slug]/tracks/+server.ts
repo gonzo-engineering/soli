@@ -2,6 +2,8 @@ import { supabase } from '$lib/server/supabase';
 import type { RequestHandler } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import { isUuid } from '@soli/shared/utils';
+import { requireUser } from '$lib/server/auth';
+import { loadReleaseForMember } from '$lib/server/releases';
 
 // Held while numbers are being swapped, so two tracks never share a number part-way through
 // (in case the table has a unique constraint on release + track number)
@@ -10,6 +12,7 @@ const PARKING_OFFSET = 100_000;
 // Sets the order of a release's tracks: trackIds[0] becomes track 1, trackIds[1] track 2, and so
 // on. It must list exactly the tracks that are on the release.
 export const PUT: RequestHandler = async ({ params, request }) => {
+	const user = await requireUser(request);
 	const releaseId = params.slug;
 	const body = await request.json().catch(() => null);
 	const trackIds: unknown = body?.trackIds;
@@ -23,6 +26,10 @@ export const PUT: RequestHandler = async ({ params, request }) => {
 	) {
 		return Response.json({ error: 'Invalid release or track list' }, { status: 400 });
 	}
+
+	// Only a member of the release's artist may reorder it
+	const release = await loadReleaseForMember(user.id, releaseId);
+	if ('response' in release) return release.response;
 
 	const { data: current, error: readError } = await supabase
 		.from(TABLES.releaseTracks)

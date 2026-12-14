@@ -9,8 +9,7 @@
 	import { page } from '$app/state';
 	import { API_BASE } from '$lib/global/config';
 	import { userState } from '$lib/global/state.svelte.js';
-	import { commitPlay, logStream } from '$lib/remote-functions/listening.remote';
-	import { chargeTokens } from '$lib/remote-functions/user.remote';
+	import { commitPlay, recordLegacyStream } from '$lib/remote-functions/listening.remote';
 	import { makeImageLink } from '$lib/utils';
 	import { setActiveSong, stopPlayback } from '$lib/utils/audio-playback';
 	import Logo from '../layout/Logo.svelte';
@@ -19,7 +18,6 @@
 	import SpinningRecord from './SpinningRecord.svelte';
 
 	let {
-		userId,
 		userBalance,
 		userPayPerStream,
 		track,
@@ -27,7 +25,6 @@
 		songUrl,
 		linkedArtists
 	}: {
-		userId: string;
 		userBalance: number;
 		userPayPerStream: number;
 		track: Track;
@@ -60,7 +57,7 @@
 
 		if (listenedSeconds >= STREAM_THRESHOLD_SECONDS) {
 			charged = true;
-			const chargeResult = await chargeForStreamAndLog(artistIsLinkedToUser);
+			const chargeResult = await chargeForStreamAndLog();
 			// Reload the profile so the next track in a release or mixtape is checked against the
 			// balance as it is now, not as it was when the page loaded
 			void invalidate('app:profile');
@@ -79,7 +76,7 @@
 		}, 3000);
 	};
 
-	const chargeForStreamAndLog = async (isFreebie: boolean) => {
+	const chargeForStreamAndLog = async () => {
 		// Encrypted tracks are charged by the server against the play session opened at the
 		// start. The server logs the stream and applies the price (artists' own tracks are free).
 		if (userState.activeSongEncrypted && userState.activeStreamSessionId) {
@@ -87,37 +84,16 @@
 			return { success: result.success };
 		}
 
-		if (isFreebie) {
-			const logResult = await logStream({
-				streamId: userState.activeStreamSessionId!,
-				userId,
-				artistId: release.artist_id,
-				trackId: track.id,
-				tokensUsed: 0
-			});
-
-			if (!logResult.success) console.error('Error logging stream');
-			return { success: logResult.success };
-		}
-
-		// Take the tokens first. Logging the stream is what pays the artist, so only do that if
-		// the listener could actually afford it.
-		const charge = await chargeTokens({ tokens: userPayPerStream });
-		if (!charge.success) {
-			console.error('Error charging for stream', charge.insufficient ? '(not enough tokens)' : '');
-			return { success: false };
-		}
-
-		const logResult = await logStream({
+		// Not encrypted yet: the server charges the listener (artists' own tracks are free), logs
+		// the stream and credits the artist in one step.
+		const result = await recordLegacyStream({
 			streamId: userState.activeStreamSessionId!,
-			userId,
-			artistId: release.artist_id,
-			trackId: track.id,
-			tokensUsed: userPayPerStream
+			trackId: track.id
 		});
-		if (!logResult.success) console.error('Error logging stream');
-
-		return { success: logResult.success };
+		if (!result.success) {
+			console.error('Error recording stream', result.insufficient ? '(not enough tokens)' : '');
+		}
+		return { success: result.success };
 	};
 
 	$effect(() => {

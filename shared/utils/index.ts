@@ -1,4 +1,4 @@
-import { IMAGE_UPLOAD_MAX_BYTES } from '../config';
+import { IMAGE_UPLOAD_MAX_BYTES, PLATFORM_FEE_PERCENTAGE } from '../config';
 import type { ReleaseHydrated } from '../types/hydrated';
 
 export const formatReleaseType = (type: string) => {
@@ -56,3 +56,11 @@ export const imageSizeProblem = (file: { size: number } | null | undefined) => {
 	const limitMb = Math.round(IMAGE_UPLOAD_MAX_BYTES / 1024 / 1024);
 	return `Image is ${sizeMb} MB, over the ${limitMb} MB limit.`;
 };
+
+/**
+ * The tokens a payment in pence buys. The top-up form charges the tokens plus Soli's cut on top,
+ * so this undoes that: 55p buys 50 tokens, 110p buys 100. It is exact for every amount the form
+ * allows.
+ */
+export const tokensForPayment = (pence: number) =>
+	Math.round(pence / (1 + PLATFORM_FEE_PERCENTAGE));

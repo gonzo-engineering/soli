@@ -45,26 +45,22 @@ export const getTrackUrl = query(z.string(), async (trackId: string) => {
 	}).then((res) => res.text());
 });
 
-export const logStream = query(
-	z.object({
-		streamId: z.string(),
-		userId: z.string(),
-		artistId: z.string(),
-		trackId: z.string(),
-		tokensUsed: z.number()
-	}),
-	async ({ streamId, userId, artistId, trackId, tokensUsed }) => {
-		const { status } = await fetch(`${API_BASE}/streams`, {
+// Charges for and logs a play of a track that isn't encrypted yet, in one server-side step.
+// The server works out the listener, the artist and the price itself, so all this sends is
+// which play of which track. A command, because it changes things and must never be cached.
+export const recordLegacyStream = command(
+	z.object({ streamId: z.string(), trackId: z.string() }),
+	async ({ streamId, trackId }) => {
+		const response = await fetch(`${API_BASE}/streams`, {
 			method: 'POST',
-			headers: REQUEST_HEADER_BOILERPLATE,
-			body: JSON.stringify({ streamId, userId, artistId, trackId, tokensUsed })
+			headers: authedHeaders(),
+			body: JSON.stringify({ streamId, trackId })
 		});
-		if (status === 200) {
-			console.log('Stream logged successfully');
-			return { success: true };
-		} else {
-			console.error('Error logging stream:', status);
-			return { success: false };
+		if (response.ok) {
+			const { charged, balance } = await response.json();
+			return { success: true as const, charged: charged as number, balance: balance as number };
 		}
+		console.error('Error recording stream:', response.status);
+		return { success: false as const, insufficient: response.status === 402 };
 	}
 );

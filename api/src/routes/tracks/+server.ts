@@ -1,73 +1,33 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { supabase } from '$lib/server/supabase';
-import { pinata } from '$lib/server/pinata';
 import { TABLES } from '@soli/shared/config';
+import { isUuid } from '@soli/shared/utils';
+import { requireUser } from '$lib/server/auth';
+import { loadReleaseForMember } from '$lib/server/releases';
+import { loadTrackForMember } from '$lib/server/tracks';
 
-export const POST: RequestHandler = async ({ request }) => {
-	try {
-		const { artistId, title, artistName, artistGroup, durationSeconds, fileName } =
-			await request.json();
-
-		if (!artistId || !title || !fileName) {
-			return Response.json({ error: 'Missing required fields' }, { status: 400 });
-		}
-
-		// Upload to Pinata from storage
-		// let upload;
-		// try {
-		// 	console.log(`Attempting to download file from Supabase storage: ${fileName}`);
-		// 	const { data: fileData, error: downloadError } = await supabase.storage
-		// 		.from('tracks')
-		// 		.download(fileName);
-
-		// 	if (downloadError || !fileData) throw downloadError;
-
-		// 	const file = new File([fileData], fileName, { type: 'audio/mpeg' });
-		// 	upload = await pinata.upload.private
-		// 		.file(file)
-		// 		.name(`${artistName} - ${title}`)
-		// 		.group(artistGroup);
-		// } catch (err) {
-		// 	console.error('Pinata upload failed:', err);
-		// 	return Response.json({ error: 'Failed to upload to IPFS', detail: String(err) }, { status: 500 });
-		// }
-
-		const { error: insertError, data } = await supabase
-			.from(TABLES.tracks)
-			.insert({
-				title,
-				artist_id: artistId,
-				duration_seconds: durationSeconds ?? 0,
-				storage_path: fileName
-			})
-			.select()
-			.single();
-
-		if (insertError) {
-			return Response.json(
-				{ error: 'Failed to save track metadata', detail: insertError.message },
-				{ status: 500 }
-			);
-		}
-
-		return Response.json({ success: true, track: data });
-	} catch (err) {
-		console.error('Unexpected error:', err);
-		return Response.json({ error: 'Unexpected error', detail: String(err) }, { status: 500 });
-	}
-};
-
+// Adds a track to a release. The caller must belong to the artist of both.
 export const PATCH: RequestHandler = async ({ request }) => {
-	const { releaseId, trackId, trackNumber } = await request.json();
+	const user = await requireUser(request);
+	const { releaseId, trackId, trackNumber } = await request.json().catch(() => ({}));
 
-	if (!releaseId || !trackId || trackNumber == null) {
-		return Response.json({ error: 'Missing required fields' }, { status: 400 });
+	const number = Number(trackNumber);
+	if (!isUuid(releaseId) || !isUuid(trackId) || !Number.isInteger(number) || number < 1) {
+		return Response.json(
+			{ error: 'Missing or invalid release, track or track number' },
+			{ status: 400 }
+		);
 	}
+
+	const release = await loadReleaseForMember(user.id, releaseId);
+	if ('response' in release) return release.response;
+	const track = await loadTrackForMember(user.id, trackId);
+	if ('response' in track) return track.response;
 
 	const { error } = await supabase.from(TABLES.releaseTracks).insert({
 		release_id: releaseId,
 		track_id: trackId,
-		track_number: parseInt(trackNumber)
+		track_number: number
 	});
 
 	if (error) {

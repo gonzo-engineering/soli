@@ -137,7 +137,6 @@ export function createApiClient({
 			send('PUT', `/releases/${releaseId}/tracks`, { trackIds }),
 		removeTrackFromRelease: (releaseId: string, trackId: string) =>
 			send('DELETE', `/releases/${releaseId}/tracks/${trackId}`),
-		createTrack: (body: FormData) => send('POST', '/tracks', body),
 		addTrackToRelease: (body: { releaseId: string; trackId: string; trackNumber: number }) =>
 			send('PATCH', '/tracks', body),
 		deleteTrack: (id: string) => send('DELETE', `/tracks/${id}`),

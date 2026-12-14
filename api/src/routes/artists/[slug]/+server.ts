@@ -3,6 +3,8 @@ import { handlePostgrestQuery, supabase } from '$lib/server/supabase';
 import type { ArtistHydrated } from '@soli/shared/types';
 import { pinata } from '$lib/server/pinata';
 import { rejectOversizeImage } from '$lib/server/images';
+import { rejectNonArtistMember, requireUser } from '$lib/server/auth';
+import { isUuid } from '@soli/shared/utils';
 import type { RequestHandler } from '@sveltejs/kit';
 
 export const GET: RequestHandler = async ({ params }) => {
@@ -12,7 +14,13 @@ export const GET: RequestHandler = async ({ params }) => {
 	);
 };
 
+// Only a member of the artist may edit it.
 export const PATCH: RequestHandler = async ({ request, params }) => {
+	const user = await requireUser(request);
+	if (!isUuid(params.slug)) return Response.json({ error: 'Invalid artist ID' }, { status: 400 });
+	const rejection = await rejectNonArtistMember(user.id, params.slug);
+	if (rejection) return rejection;
+
 	const formData = await request.formData();
 
 	const artistImageNew = formData.get('artistImageNew') as File;

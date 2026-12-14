@@ -1,9 +1,12 @@
 import { TABLES } from '@soli/shared/config';
 import { supabase } from '$lib/server/supabase';
+import { isUuid } from '@soli/shared/utils';
+import { requireSelf } from '$lib/server/auth';
 import type { RequestHandler } from '@sveltejs/kit';
 
-export const GET: RequestHandler = async ({ params }) => {
-	const userId = params.slug;
+// Who a listener follows is theirs alone to read and change.
+export const GET: RequestHandler = async ({ request, params }) => {
+	const { id: userId } = await requireSelf(request, params.slug);
 
 	const { data, error } = await supabase
 		.from(TABLES.followedArtists)
@@ -19,11 +22,11 @@ export const GET: RequestHandler = async ({ params }) => {
 };
 
 export const POST: RequestHandler = async ({ params, request }) => {
-	const userId = params.slug;
+	const { id: userId } = await requireSelf(request, params.slug);
 
-	const { artistId } = await request.json();
+	const { artistId } = await request.json().catch(() => ({}));
 
-	if (!artistId) {
+	if (!isUuid(artistId)) {
 		return Response.json({ error: 'Missing artist ID' }, { status: 400 });
 	}
 
@@ -40,11 +43,11 @@ export const POST: RequestHandler = async ({ params, request }) => {
 };
 
 export const DELETE: RequestHandler = async ({ params, request }) => {
-	const userId = params.slug;
+	const { id: userId } = await requireSelf(request, params.slug);
 
-	const { artistId } = await request.json();
+	const { artistId } = await request.json().catch(() => ({}));
 
-	if (!artistId) {
+	if (!isUuid(artistId)) {
 		return Response.json({ error: 'Missing artist ID' }, { status: 400 });
 	}
 

@@ -45,7 +45,10 @@ export const load: LayoutServerLoad = async ({
 	// Lets the player reload this (and so the listener's balance) after charging for a stream
 	depends('app:profile');
 
-	const userData = session ? await loadUserData(createApi(fetch), session.user.id) : noUserData;
+	// The listener's own data (balance, library) is only given to them, so call as them
+	const userData = session
+		? await loadUserData(createApi(fetch, session.access_token), session.user.id)
+		: noUserData;
 
 	return {
 		session,

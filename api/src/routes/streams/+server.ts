@@ -1,40 +1,41 @@
-import { TABLES } from '@soli/shared/config';
+import { isUuid } from '@soli/shared/utils';
+import { requireUser } from '$lib/server/auth';
 import { supabase } from '$lib/server/supabase';
 import type { RequestHandler } from '@sveltejs/kit';
 
+// Charge for, and log, a play of a track that isn't encrypted yet (encrypted tracks are charged
+// when their play session commits). Who listened, who gets paid and how much all come from the
+// database, so nothing in the body can be used to inflate an artist's earnings.
 export const POST: RequestHandler = async ({ request }) => {
-	const { streamId, userId, artistId, trackId, tokensUsed } = await request.json();
+	const user = await requireUser(request);
+	const { streamId, trackId } = await request.json().catch(() => ({}));
 
-	if (!streamId || !userId || !artistId || !trackId || tokensUsed == null) {
-		return new Response('Missing required fields', { status: 400 });
+	if (!isUuid(streamId) || !isUuid(trackId)) {
+		return Response.json({ error: 'streamId and trackId are required' }, { status: 400 });
 	}
 
-	const { data, error } = await supabase
-		.from(TABLES.streams)
-		.insert({
-			id: streamId,
-			user_id: userId,
-			artist_id: artistId,
-			track_id: trackId,
-			tokens_used: tokensUsed
-		})
-		.select()
-		.single();
-
-	if (error) {
-		return new Response('Error logging stream', { status: 500 });
-	}
-
-	const { error: ledgerError } = await supabase.from(TABLES.earningsLedger).insert({
-		artist_id: artistId,
-		stream_id: data.id,
-		tokens_earned: tokensUsed,
-		earned_at: data.streamed_at
+	const { data, error } = await supabase.rpc('record_legacy_stream', {
+		p_user_id: user.id,
+		p_track_id: trackId,
+		p_stream_id: streamId
 	});
 
-	if (ledgerError) {
-		return new Response('Error logging earnings ledger entry', { status: 500 });
+	if (error) {
+		if (error.message.includes('track_not_found')) {
+			return Response.json({ error: 'Track not found' }, { status: 404 });
+		}
+		if (error.message.includes('insufficient_tokens')) {
+			return Response.json({ error: 'Not enough tokens' }, { status: 402 });
+		}
+		console.error('Error recording stream:', error);
+		return Response.json({ error: 'Failed to record stream' }, { status: 500 });
 	}
 
-	return new Response('Stream logged successfully', { status: 200 });
+	const result = data?.[0];
+	if (!result) return Response.json({ error: 'Failed to record stream' }, { status: 500 });
+	return Response.json({
+		charged: result.charged,
+		balance: result.balance,
+		alreadyRecorded: result.already_recorded
+	});
 };

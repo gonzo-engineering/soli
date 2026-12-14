@@ -1,5 +1,5 @@
 import { command, form } from '$app/server';
-import { createApi } from '$lib/server/api';
+import { createAuthedApi } from '$lib/server/api';
 import { imageFile } from '$lib/schemas';
 import * as z from 'zod';
 
@@ -21,14 +21,6 @@ const EditReleaseFormSchema = z.object({
 	releaseArtwork: imageFile.optional()
 });
 
-const UploadTrackForm = z.object({
-	audioFile: z.instanceof(File),
-	artistId: z.string(),
-	title: z.string().min(1),
-	artistName: z.string().min(1),
-	artistGroup: z.string().optional()
-});
-
 const AddTrackToReleaseForm = z.object({
 	releaseId: z.string(),
 	trackId: z.string(),
@@ -45,7 +37,7 @@ export const addRelease = form(AddReleaseForm, async (data) => {
 	if (data.releaseGenres?.length) {
 		formData.append('releaseGenres', data.releaseGenres.join(', '));
 	}
-	const release = await createApi().createRelease(formData);
+	const release = await createAuthedApi().createRelease(formData);
 	return { releaseId: release.id };
 });
 
@@ -58,23 +50,11 @@ export const editRelease = form(EditReleaseFormSchema, async (data) => {
 	if (data.releaseArtwork && data.releaseArtwork.size > 0) {
 		formData.append('releaseArtwork', data.releaseArtwork);
 	}
-	await createApi().updateRelease(data.releaseId, formData);
-});
-
-export const uploadTrack = form(UploadTrackForm, async (data) => {
-	const formData = new FormData();
-	formData.append('audioFile', data.audioFile);
-	formData.append('artistId', data.artistId);
-	formData.append('title', data.title);
-	formData.append('artistName', data.artistName);
-	if (data.artistGroup) {
-		formData.append('artistGroup', data.artistGroup);
-	}
-	await createApi().createTrack(formData);
+	await createAuthedApi().updateRelease(data.releaseId, formData);
 });
 
 export const addTrackToRelease = form(AddTrackToReleaseForm, async (data) => {
-	await createApi().addTrackToRelease(data);
+	await createAuthedApi().addTrackToRelease(data);
 });
 
 // Adds tracks to a release in the order given: the first id becomes track 1, and so on.
@@ -82,7 +62,7 @@ export const addTrackToRelease = form(AddTrackToReleaseForm, async (data) => {
 export const addTracksToRelease = command(
 	z.object({ releaseId: z.string(), trackIds: z.array(z.string()) }),
 	async ({ releaseId, trackIds }) => {
-		const api = createApi();
+		const api = createAuthedApi();
 		const failedTrackIds: string[] = [];
 		for (const [index, trackId] of trackIds.entries()) {
 			try {
@@ -100,7 +80,7 @@ export const addTracksToRelease = command(
 export const reorderReleaseTracks = command(
 	z.object({ releaseId: z.string(), trackIds: z.array(z.string()).min(1) }),
 	async ({ releaseId, trackIds }) => {
-		await createApi().reorderReleaseTracks(releaseId, trackIds);
+		await createAuthedApi().reorderReleaseTracks(releaseId, trackIds);
 	}
 );
 
@@ -110,13 +90,13 @@ const RemoveTrackFromReleaseSchema = z.object({
 });
 
 export const removeTrackFromRelease = command(RemoveTrackFromReleaseSchema, async (data) => {
-	await createApi().removeTrackFromRelease(data.releaseId, data.trackId);
+	await createAuthedApi().removeTrackFromRelease(data.releaseId, data.trackId);
 });
 
 export const deleteTrack = command(z.string(), async (trackId) => {
-	await createApi().deleteTrack(trackId);
+	await createAuthedApi().deleteTrack(trackId);
 });
 
 export const deleteRelease = command(z.string(), async (releaseId) => {
-	await createApi().deleteRelease(releaseId);
+	await createAuthedApi().deleteRelease(releaseId);
 });

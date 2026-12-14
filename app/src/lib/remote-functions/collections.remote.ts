@@ -1,7 +1,7 @@
 import { form } from '$app/server';
-import { API_BASE, REQUEST_HEADER_BOILERPLATE } from '$lib/global/config';
+import { API_BASE } from '$lib/global/config';
 import * as z from 'zod';
-import { requireAuth } from './auth-check';
+import { authedHeaders } from './auth-check';
 
 const MakeCollectionForm = z.object({
 	name: z.string().min(3).max(100),
@@ -19,20 +19,17 @@ const AddOrRemoveReleaseFromCollectionForm = z.object({
 });
 
 export const makeCollection = form(MakeCollectionForm, async ({ name, description }) => {
-	const userId = requireAuth().id;
 	await fetch(`${API_BASE}/collections`, {
 		method: 'POST',
-		headers: REQUEST_HEADER_BOILERPLATE,
-		body: JSON.stringify({ userId, name, description })
+		headers: authedHeaders(),
+		body: JSON.stringify({ name, description })
 	});
 });
 
 export const deleteCollection = form(DeleteCollectionForm, async ({ collectionId }) => {
-	const userId = requireAuth().id;
 	await fetch(`${API_BASE}/collections/${collectionId}`, {
 		method: 'DELETE',
-		headers: REQUEST_HEADER_BOILERPLATE,
-		body: JSON.stringify({ userId })
+		headers: authedHeaders()
 	});
 });
 
@@ -41,7 +38,7 @@ export const addOrRemoveReleaseFromCollection = form(
 	async ({ collectionId, releaseId, addOrRemove }) => {
 		await fetch(`${API_BASE}/collections/${collectionId}`, {
 			method: 'PATCH',
-			headers: REQUEST_HEADER_BOILERPLATE,
+			headers: authedHeaders(),
 			body: JSON.stringify({ releaseId, addOrRemove })
 		});
 	}

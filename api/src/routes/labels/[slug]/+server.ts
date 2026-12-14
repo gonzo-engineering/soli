@@ -1,5 +1,7 @@
 import { pinata } from '$lib/server/pinata';
 import { rejectOversizeImage } from '$lib/server/images';
+import { rejectNonLabelMember, requireUser } from '$lib/server/auth';
+import { isUuid } from '@soli/shared/utils';
 import { handlePostgrestQuery, supabase } from '$lib/server/supabase';
 import { TABLES } from '@soli/shared/config';
 import type { Label } from '@soli/shared/types';
@@ -12,7 +14,13 @@ export const GET: RequestHandler = async ({ params }) => {
 	);
 };
 
+// Only a member of the label may edit it.
 export const PATCH: RequestHandler = async ({ request, params }) => {
+	const user = await requireUser(request);
+	if (!isUuid(params.slug)) return Response.json({ error: 'Invalid label ID' }, { status: 400 });
+	const rejection = await rejectNonLabelMember(user.id, params.slug);
+	if (rejection) return rejection;
+
 	const formData = await request.formData();
 
 	const labelImageNew = formData.get('labelImageNew') as File;

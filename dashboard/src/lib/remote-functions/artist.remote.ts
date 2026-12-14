@@ -1,5 +1,5 @@
 import { form, query } from '$app/server';
-import { createApi } from '$lib/server/api';
+import { createApi, createAuthedApi } from '$lib/server/api';
 import { imageFile } from '$lib/schemas';
 import * as z from 'zod';
 import { sortReleasesByDate } from '@soli/shared/utils';
@@ -23,7 +23,7 @@ export const updateArtistDetails = form(ArtistDetailsForm, async (data) => {
 	formData.append('artistBio', data.artistBio || '');
 	formData.append('artistWebsite', data.artistWebsite || '');
 	formData.append('artistLinks', data.artistLinks || '[]');
-	await createApi().updateArtist(data.artistId, formData);
+	await createAuthedApi().updateArtist(data.artistId, formData);
 });
 
 export const getArtistReleases = query(z.string(), async (artistId) => {

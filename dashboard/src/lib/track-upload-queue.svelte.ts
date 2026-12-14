@@ -1,5 +1,4 @@
 import { apiRequest } from '$lib/authed-api';
-import { API_BASE } from '$lib/config';
 import { pinDirectory } from '$lib/pin-directory';
 import { parseBlob } from 'music-metadata';
 import {
@@ -245,7 +244,12 @@ export class TrackUploadQueue {
 			// The API creates the track row before the audio is pinned, so remove it
 			// on failure to avoid orphaned rows (and duplicates when retrying)
 			if (trackId) {
-				await fetch(`${API_BASE}/tracks/${trackId}`, { method: 'DELETE' }).catch(() => {});
+				await apiRequest(
+					`/tracks/${trackId}`,
+					'DELETE',
+					undefined,
+					'Could not remove the track'
+				).catch(() => {});
 			}
 		}
 	}

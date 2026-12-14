@@ -43,7 +43,6 @@
 	<PlaybackError />
 	{#if userState.activeSong && userState.activeSongRelease && userState.activeSongUrl && userId && userProfileData.pay_per_stream && currentReleaseHydrated}
 		<AudioPlayer
-			{userId}
 			userBalance={userProfileData.tokens_balance}
 			userPayPerStream={userProfileData.pay_per_stream}
 			track={userState.activeSong}

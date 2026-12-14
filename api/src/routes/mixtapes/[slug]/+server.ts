@@ -1,5 +1,7 @@
 import { handlePostgrestQuery, supabase } from '$lib/server/supabase';
 import { TABLES } from '@soli/shared/config';
+import { isUuid } from '@soli/shared/utils';
+import { rejectUnlessOwner, requireUser } from '$lib/server/auth';
 import type { RequestHandler } from '@sveltejs/kit';
 
 export const GET: RequestHandler = async ({ params }) => {
@@ -9,11 +11,16 @@ export const GET: RequestHandler = async ({ params }) => {
 	);
 };
 
+// Adds a track to one of the signed-in listener's own mixtapes.
 export const PATCH: RequestHandler = async ({ request, params }) => {
+	const user = await requireUser(request);
 	const mixtapeId = params.slug;
-	const { trackId } = await request.json();
+	const notOwner = await rejectUnlessOwner(TABLES.mixtapes, mixtapeId, user.id);
+	if (notOwner) return notOwner;
 
-	if (!trackId) {
+	const { trackId } = await request.json().catch(() => ({}));
+
+	if (!isUuid(trackId)) {
 		return Response.json({ error: 'Missing track ID' }, { status: 400 });
 	}
 
@@ -28,15 +35,18 @@ export const PATCH: RequestHandler = async ({ request, params }) => {
 	return Response.json({ success: true });
 };
 
+// Deletes one of the signed-in listener's own mixtapes.
 export const DELETE: RequestHandler = async ({ request, params }) => {
+	const user = await requireUser(request);
 	const mixtapeId = params.slug;
-	const { userId } = await request.json();
+	const notOwner = await rejectUnlessOwner(TABLES.mixtapes, mixtapeId, user.id);
+	if (notOwner) return notOwner;
 
 	const { error } = await supabase
 		.from(TABLES.mixtapes)
 		.delete()
 		.eq('id', mixtapeId)
-		.eq('user_id', userId);
+		.eq('user_id', user.id);
 
 	if (error) {
 		console.error('Error deleting mixtape:', error);

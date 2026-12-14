@@ -1,59 +1,68 @@
+import { env } from '$env/dynamic/private';
+import { isUuid, tokensForPayment } from '@soli/shared/utils';
+import { stripe } from '$lib/server/stripe';
 import { supabase } from '$lib/server/supabase';
-import { TABLES } from '@soli/shared/config';
 import type { RequestHandler } from '@sveltejs/kit';
+import type Stripe from 'stripe';
 
+// Stripe tells us here that a checkout was paid, and we add the tokens to the listener's balance.
+// Anyone can send a request to this address, so nothing in it is believed until Stripe's
+// signature on the exact body checks out against our webhook secret.
 export const POST: RequestHandler = async ({ request }) => {
-	const requestBody = await request.json();
-
-	if (requestBody.type !== 'checkout.session.completed') {
-		console.log('Not a checkout session completed event');
-		return new Response(JSON.stringify({ message: 'Not a checkout session completed event' }), {
-			status: 400
-		});
+	const secret = env.STRIPE_WEBHOOK_SECRET;
+	if (!secret) {
+		console.error('STRIPE_WEBHOOK_SECRET is not set, so no top-up can be credited');
+		return Response.json({ error: 'Webhook is not configured' }, { status: 500 });
 	}
 
-	const stripeSession = requestBody.data.object;
+	const signature = request.headers.get('stripe-signature');
+	if (!signature) return Response.json({ error: 'Missing signature' }, { status: 400 });
 
-	if (!stripeSession) {
-		console.log('No stripe session found');
-		return new Response(JSON.stringify({ message: 'No stripe session found' }), { status: 400 });
+	let event: Stripe.Event;
+	try {
+		// The signature covers the raw text, so it must be read before anything parses it
+		event = await stripe.webhooks.constructEventAsync(await request.text(), signature, secret);
+	} catch (err) {
+		// Only the message: the error object also carries the whole request body
+		console.error(
+			'Stripe webhook signature check failed:',
+			err instanceof Error ? err.message.split('\n')[0] : 'unknown error'
+		);
+		return Response.json({ error: 'Invalid signature' }, { status: 400 });
 	}
 
-	if (!stripeSession.metadata.userId || !stripeSession.metadata.balance) {
-		console.log('No userId or balance found in metadata');
-		return new Response(JSON.stringify({ message: 'No userId or balance found in metadata' }), {
-			status: 400
-		});
+	// Any other event is fine to ignore: a 2xx tells Stripe it was received
+	if (
+		event.type !== 'checkout.session.completed' &&
+		event.type !== 'checkout.session.async_payment_succeeded'
+	) {
+		return Response.json({ received: true });
 	}
 
-	const userId: string = stripeSession.metadata.userId;
-	const topUpAmount: number = stripeSession.amount_total;
-	const topUpTokens = Math.round(topUpAmount * 0.9);
-	const newBalance = parseInt(stripeSession.metadata.balance) + topUpTokens;
+	const session = event.data.object;
 
-	const { error } = await supabase
-		.from(TABLES.users)
-		.update({
-			tokens_balance: newBalance,
-			updated_at: new Date()
-		})
-		.eq('id', userId)
-		.select(`first_name, tokens_balance, pay_per_stream`)
-		.single();
+	// A completed session isn't necessarily paid (some payment methods settle later, and then
+	// send async_payment_succeeded)
+	if (session.payment_status !== 'paid') return Response.json({ received: true });
+
+	const userId = session.metadata?.userId;
+	if (!isUuid(userId) || session.currency !== 'gbp' || !(session.amount_total ?? 0)) {
+		console.error('Paid checkout session can not be credited:', session.id);
+		return Response.json({ error: 'Session has no valid user or amount' }, { status: 400 });
+	}
+
+	// Crediting is one database step that happens once per session, however often Stripe sends it
+	const { data, error } = await supabase.rpc('credit_token_topup', {
+		p_session_id: session.id,
+		p_user_id: userId,
+		p_tokens: tokensForPayment(session.amount_total!)
+	});
 
 	if (error) {
-		console.error('Error updating user balance:', error);
-		return new Response(JSON.stringify({ message: 'Error topping up balance', error }), {
-			status: 500
-		});
+		// Stripe retries on a 500, and the session id stops any retry crediting twice
+		console.error('Error crediting top-up for session', session.id, error);
+		return Response.json({ error: 'Error topping up balance' }, { status: 500 });
 	}
 
-	console.log('User balance updated successfully.');
-
-	return new Response(JSON.stringify({ request }), {
-		status: 200,
-		headers: {
-			'Content-Type': 'application/json'
-		}
-	});
+	return Response.json({ received: true, alreadyCredited: data?.[0]?.already_credited ?? false });
 };

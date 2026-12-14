@@ -1,10 +1,9 @@
-import { command, form, getRequestEvent, query } from '$app/server';
+import { form, getRequestEvent, query } from '$app/server';
 import { PAY_PER_STREAM_MAX, PAY_PER_STREAM_MIN } from '@soli/shared/config';
 import type { ReleaseHydrated, TrackHydrated } from '@soli/shared/types';
-import { API_BASE, REQUEST_HEADER_BOILERPLATE } from '$lib/global/config';
+import { API_BASE } from '$lib/global/config';
 import * as z from 'zod';
-import { authedHeaders, requireAuth } from './auth-check';
-import { createApi } from '$lib/utils/api';
+import { authedApi, authedHeaders, requireAuth } from './auth-check';
 
 const ToggleLikedTrackForm = z.object({
 	trackId: z.string(),
@@ -24,7 +23,7 @@ const ToggleFollowedArtistForm = z.object({
 /** The IDs of the artists the signed-in listener follows. Guests get an empty list. */
 export const getFollowedArtistIds = query(async (): Promise<string[]> => {
 	const userId = getRequestEvent().locals.user?.id;
-	return userId ? createApi(fetch).user.following(userId) : [];
+	return userId ? authedApi(fetch).user.following(userId) : [];
 });
 
 export const toggleFollowedArtist = form(
@@ -34,7 +33,7 @@ export const toggleFollowedArtist = form(
 
 		const response = await fetch(`${API_BASE}/users/${userId}/following`, {
 			method: addOrRemove === 'remove' ? 'DELETE' : 'POST',
-			headers: REQUEST_HEADER_BOILERPLATE,
+			headers: authedHeaders(),
 			body: JSON.stringify({ artistId: artistID })
 		});
 
@@ -43,14 +42,14 @@ export const toggleFollowedArtist = form(
 		}
 
 		// A single-flight mutation: the fresh list travels back in this same response.
-		getFollowedArtistIds().set(await createApi(fetch).user.following(userId));
+		getFollowedArtistIds().set(await authedApi(fetch).user.following(userId));
 	}
 );
 
 /** The signed-in listener's collection (liked releases), in full. Guests get an empty list. */
 export const getLikedReleases = query(async (): Promise<ReleaseHydrated[]> => {
 	const userId = getRequestEvent().locals.user?.id;
-	return userId ? createApi(fetch).user.likedReleases(userId) : [];
+	return userId ? authedApi(fetch).user.likedReleases(userId) : [];
 });
 
 /** Just the IDs, which is all a like button needs. See `getLikedTrackIds`. */
@@ -62,7 +61,7 @@ export const getLikedReleaseIds = query(async (): Promise<string[]> => {
 export const toggleLikedRelease = form(
 	ToggleLikedReleaseForm,
 	async ({ releaseId, addOrRemove }) => {
-		const api = createApi(fetch);
+		const api = authedApi(fetch);
 		const userId = requireAuth().id;
 
 		await api.setLikedRelease(userId, releaseId, addOrRemove);
@@ -77,7 +76,7 @@ export const toggleLikedRelease = form(
 /** The signed-in listener's liked tracks, in full. Guests get an empty list. */
 export const getLikedTracks = query(async (): Promise<TrackHydrated[]> => {
 	const userId = getRequestEvent().locals.user?.id;
-	return userId ? createApi(fetch).user.likes(userId) : [];
+	return userId ? authedApi(fetch).user.likes(userId) : [];
 });
 
 /**
@@ -94,7 +93,7 @@ export const toggleLikedTrack = form(ToggleLikedTrackForm, async ({ trackId, add
 
 	const response = await fetch(`${API_BASE}/users/${userId}/likes`, {
 		method: addOrRemove === 'remove' ? 'DELETE' : 'POST',
-		headers: REQUEST_HEADER_BOILERPLATE,
+		headers: authedHeaders(),
 		body: JSON.stringify({ trackId })
 	});
 
@@ -104,26 +103,18 @@ export const toggleLikedTrack = form(ToggleLikedTrackForm, async ({ trackId, add
 
 	// A single-flight mutation: the fresh lists travel back in this same response. Setting a query
 	// here also stops SvelteKit re-running every load function after the form succeeds.
-	const likedTracks = await createApi(fetch).user.likes(userId);
+	const likedTracks = await authedApi(fetch).user.likes(userId);
 	getLikedTracks().set(likedTracks);
 	getLikedTrackIds().set(likedTracks.map((track) => track.id));
 });
 
 export const tokensCheckout = query(
-	z.object({
-		balance: z.number(),
-		topUpAmount: z.number()
-	}),
-	async ({ balance, topUpAmount }) => {
-		const userId = requireAuth().id;
+	z.object({ topUpAmount: z.number() }),
+	async ({ topUpAmount }) => {
 		const response = await fetch(`${API_BASE}/checkout`, {
 			method: 'POST',
-			headers: REQUEST_HEADER_BOILERPLATE,
-			body: JSON.stringify({
-				userId,
-				balance,
-				topUpAmount
-			})
+			headers: authedHeaders(),
+			body: JSON.stringify({ topUpAmount })
 		});
 
 		if (!response.ok) {
@@ -133,27 +124,6 @@ export const tokensCheckout = query(
 
 		const data = await response.json();
 		return { url: data.url, error: null };
-	}
-);
-
-// Charges one stream of a track that isn't encrypted yet. Encrypted tracks are charged by the
-// server when their play session commits. The API only ever takes tokens away here, never below
-// zero. A command, not a query: a charge must never be answered from a cache.
-export const chargeTokens = command(
-	z.object({ tokens: z.number().positive() }),
-	async ({ tokens }) => {
-		const response = await fetch(`${API_BASE}/users/${requireAuth().id}`, {
-			method: 'PATCH',
-			headers: authedHeaders(),
-			body: JSON.stringify({ balanceChange: -tokens })
-		});
-
-		if (response.ok) {
-			const { balance } = await response.json();
-			return { success: true as const, balance: balance as number };
-		}
-		console.error('Error charging tokens:', response.status);
-		return { success: false as const, insufficient: response.status === 402 };
 	}
 );
 

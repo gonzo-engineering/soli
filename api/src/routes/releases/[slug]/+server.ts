@@ -5,6 +5,8 @@ import { isUuid } from '@soli/shared/utils';
 import type { RequestHandler } from '@sveltejs/kit';
 import { pinata } from '$lib/server/pinata';
 import { rejectOversizeImage } from '$lib/server/images';
+import { requireUser } from '$lib/server/auth';
+import { loadReleaseForMember } from '$lib/server/releases';
 
 export const GET: RequestHandler = async ({ params }) => {
 	if (!isUuid(params.slug)) {
@@ -16,7 +18,13 @@ export const GET: RequestHandler = async ({ params }) => {
 	);
 };
 
+// Edits a release. Only a member of its artist may do this.
 export const PATCH: RequestHandler = async ({ params, request }) => {
+	const user = await requireUser(request);
+	if (!isUuid(params.slug)) return Response.json({ error: 'Invalid release ID' }, { status: 400 });
+	const release = await loadReleaseForMember(user.id, params.slug);
+	if ('response' in release) return release.response;
+
 	try {
 		const formData = await request.formData();
 
@@ -66,7 +74,13 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 	}
 };
 
-export const DELETE: RequestHandler = async ({ params }) => {
+// Deletes a release. Only a member of its artist may do this.
+export const DELETE: RequestHandler = async ({ params, request }) => {
+	const user = await requireUser(request);
+	if (!isUuid(params.slug)) return Response.json({ error: 'Invalid release ID' }, { status: 400 });
+	const release = await loadReleaseForMember(user.id, params.slug);
+	if ('response' in release) return release.response;
+
 	const { error } = await supabase.from(TABLES.releases).delete().eq('id', params.slug);
 
 	if (error) {

@@ -1,17 +1,20 @@
 import { TABLES } from '@soli/shared/config';
 import type { ReleaseHydrated } from '@soli/shared/types';
 import { supabase } from '$lib/server/supabase';
+import { isUuid } from '@soli/shared/utils';
+import { requireSelf } from '$lib/server/auth';
 import type { RequestHandler } from './$types';
 
 // Postgres foreign-key violation: the user or release doesn't exist
 const FOREIGN_KEY_VIOLATION = '23503';
 
-/** The user's liked releases, most recently liked first. */
-export const GET: RequestHandler = async ({ params }) => {
+/** The user's liked releases, most recently liked first. Theirs alone to read and change. */
+export const GET: RequestHandler = async ({ request, params }) => {
+	const user = await requireSelf(request, params.slug);
 	const { data: likes, error: likesError } = await supabase
 		.from(TABLES.likedReleases)
 		.select('release_id')
-		.eq('user_id', params.slug)
+		.eq('user_id', user.id)
 		.order('created_at', { ascending: false });
 
 	if (likesError) {
@@ -38,9 +41,10 @@ export const GET: RequestHandler = async ({ params }) => {
 };
 
 export const POST: RequestHandler = async ({ params, request }) => {
-	const { releaseId } = await request.json();
+	const user = await requireSelf(request, params.slug);
+	const { releaseId } = await request.json().catch(() => ({}));
 
-	if (!releaseId) {
+	if (!isUuid(releaseId)) {
 		return Response.json({ error: 'Missing release ID' }, { status: 400 });
 	}
 
@@ -48,7 +52,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 	const { error } = await supabase
 		.from(TABLES.likedReleases)
 		.upsert(
-			{ user_id: params.slug, release_id: releaseId },
+			{ user_id: user.id, release_id: releaseId },
 			{ onConflict: 'user_id,release_id', ignoreDuplicates: true }
 		);
 
@@ -64,16 +68,17 @@ export const POST: RequestHandler = async ({ params, request }) => {
 };
 
 export const DELETE: RequestHandler = async ({ params, request }) => {
-	const { releaseId } = await request.json();
+	const user = await requireSelf(request, params.slug);
+	const { releaseId } = await request.json().catch(() => ({}));
 
-	if (!releaseId) {
+	if (!isUuid(releaseId)) {
 		return Response.json({ error: 'Missing release ID' }, { status: 400 });
 	}
 
 	const { error } = await supabase
 		.from(TABLES.likedReleases)
 		.delete()
-		.eq('user_id', params.slug)
+		.eq('user_id', user.id)
 		.eq('release_id', releaseId);
 
 	if (error) {

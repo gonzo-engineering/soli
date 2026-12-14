@@ -1,5 +1,5 @@
 import { form } from '$app/server';
-import { createApi } from '$lib/server/api';
+import { createAuthedApi } from '$lib/server/api';
 import { imageFile } from '$lib/schemas';
 import * as z from 'zod';
 
@@ -22,5 +22,5 @@ export const updateLabelDetails = form(LabelDetailsForm, async (data) => {
 	formData.append('labelDescription', data.labelDescription || '');
 	formData.append('labelWebsite', data.labelWebsite || '');
 	formData.append('labelLinks', data.labelLinks || '[]');
-	await createApi().updateLabel(data.labelId, formData);
+	await createAuthedApi().updateLabel(data.labelId, formData);
 });

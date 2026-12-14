@@ -4,6 +4,8 @@ import { sortReleasesByDate } from '@soli/shared/utils';
 import type { ReleaseHydrated } from '@soli/shared/types';
 import { pinata } from '$lib/server/pinata';
 import { rejectOversizeImage } from '$lib/server/images';
+import { isUuid } from '@soli/shared/utils';
+import { rejectNonArtistMember, requireUser } from '$lib/server/auth';
 
 import type { Release } from '@soli/shared/types';
 import type { RequestHandler } from '@sveltejs/kit';
@@ -18,7 +20,10 @@ export const GET: RequestHandler = async () => {
 	);
 };
 
+// Creates a release. Only a member of the artist it is for may do this.
 export const POST: RequestHandler = async ({ request }) => {
+	const user = await requireUser(request);
+
 	try {
 		const formData = await request.formData();
 
@@ -28,6 +33,10 @@ export const POST: RequestHandler = async ({ request }) => {
 		const artistId = formData.get('artistId') as string;
 		const releaseDate = formData.get('releaseDate') as string;
 		const releaseGenres = formData.get('releaseGenres') as string;
+
+		if (!isUuid(artistId)) return Response.json({ error: 'Invalid artist ID' }, { status: 400 });
+		const rejection = await rejectNonArtistMember(user.id, artistId);
+		if (rejection) return rejection;
 
 		const oversize = rejectOversizeImage(releaseArtwork);
 		if (oversize) return oversize;

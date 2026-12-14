@@ -10,6 +10,10 @@ export const API_LOCAL_PORT = 3002;
 export const STRIPE_API_VERSION = '2026-05-27.dahlia';
 
 export const PLATFORM_FEE_PERCENTAGE = 0.1;
+
+// What a listener may add in one top-up, in tokens
+export const TOP_UP_MIN_TOKENS = 30;
+export const TOP_UP_MAX_TOKENS = 1000;
 export const STREAM_THRESHOLD_SECONDS = 30;
 
 // What a listener may set as the price of one stream, in tokens

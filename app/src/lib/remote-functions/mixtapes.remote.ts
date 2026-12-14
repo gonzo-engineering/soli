@@ -1,7 +1,7 @@
 import { form } from '$app/server';
-import { API_BASE, REQUEST_HEADER_BOILERPLATE } from '$lib/global/config';
+import { API_BASE } from '$lib/global/config';
 import * as z from 'zod';
-import { requireAuth } from './auth-check';
+import { authedHeaders } from './auth-check';
 
 const MakeMixtapeForm = z.object({
 	name: z.string().min(3).max(100),
@@ -14,27 +14,24 @@ const AddTrackToMixtape = z.object({
 });
 
 export const makeMixtape = form(MakeMixtapeForm, async ({ name, description }) => {
-	const userId = requireAuth().id;
 	await fetch(`${API_BASE}/mixtapes`, {
 		method: 'POST',
-		headers: REQUEST_HEADER_BOILERPLATE,
-		body: JSON.stringify({ userId, name, description })
+		headers: authedHeaders(),
+		body: JSON.stringify({ name, description })
 	});
 });
 
 export const deleteMixtape = form(z.object({ mixtapeId: z.string() }), async ({ mixtapeId }) => {
-	const userId = requireAuth().id;
 	await fetch(`${API_BASE}/mixtapes/${mixtapeId}`, {
 		method: 'DELETE',
-		headers: REQUEST_HEADER_BOILERPLATE,
-		body: JSON.stringify({ userId })
+		headers: authedHeaders()
 	});
 });
 
 export const addTrackToMixtape = form(AddTrackToMixtape, async ({ mixtapeId, trackId }) => {
 	await fetch(`${API_BASE}/mixtapes/${mixtapeId}`, {
 		method: 'PATCH',
-		headers: REQUEST_HEADER_BOILERPLATE,
+		headers: authedHeaders(),
 		body: JSON.stringify({ trackId })
 	});
 });

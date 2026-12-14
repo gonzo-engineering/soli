@@ -6,7 +6,9 @@
 	import {
 		PAY_PER_STREAM_MAX,
 		PAY_PER_STREAM_MIN,
-		PLATFORM_FEE_PERCENTAGE
+		PLATFORM_FEE_PERCENTAGE,
+		TOP_UP_MAX_TOKENS,
+		TOP_UP_MIN_TOKENS
 	} from '@soli/shared/config';
 
 	let { data } = $props();
@@ -14,7 +16,6 @@
 	let { profileData } = $state(data);
 
 	let firstName: string = profileData?.first_name ?? '';
-	let tokensBalance: number = profileData?.tokens_balance ?? 0;
 
 	let tokensTopUpAmount = $state(50);
 
@@ -101,8 +102,8 @@
 					<input
 						type="number"
 						name="amount"
-						min="30"
-						max="1000"
+						min={TOP_UP_MIN_TOKENS}
+						max={TOP_UP_MAX_TOKENS}
 						step="1"
 						placeholder="Top up amount"
 						bind:value={tokensTopUpAmount}
@@ -112,7 +113,6 @@
 				<button
 					onclick={() =>
 						tokensCheckout({
-							balance: tokensBalance,
 							topUpAmount: Math.round(tokensTopUpAmount * 1.1)
 						}).then(({ url }) => {
 							window.location.href = url;

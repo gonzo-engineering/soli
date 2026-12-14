@@ -6,8 +6,10 @@ export const load: PageServerLoad = async ({ locals, fetch }) => {
 	const api = createApi(fetch);
 
 	const userId = locals.user?.id;
+	// Who a listener follows is theirs alone, so it's read as them
+	const accessToken = locals.session?.access_token;
 	const [followedArtistIDs, allArtists, releases, labels] = await Promise.all([
-		userId ? api.user.following(userId) : ([] as string[]),
+		userId && accessToken ? createApi(fetch, accessToken).user.following(userId) : ([] as string[]),
 		api.artists(),
 		api.releases(),
 		api.labels()
