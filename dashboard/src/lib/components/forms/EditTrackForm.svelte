@@ -1,9 +1,14 @@
 <script lang="ts">
-	import { API_BASE } from '$lib/config';
+	import { apiRequest } from '$lib/authed-api';
 	import type { Track } from '@soli/shared/types';
 	import { formatIsrc, normaliseIsrc, prettifyDuration } from '@soli/shared/utils';
 
-	const { track, onTrackUpdated }: { track: Track; onTrackUpdated: () => void } = $props();
+	const { track, onTrackUpdated }: { track: Track; onTrackUpdated: (message: string) => void } =
+		$props();
+
+	// What the artist has typed. Until they type, the field shows the track's current title.
+	let titleDraft = $state<string>();
+	const title = $derived(titleDraft ?? track.title);
 
 	let isrc = $state('');
 	let saving = $state(false);
@@ -19,8 +24,9 @@
 		e.preventDefault();
 		error = null;
 
-		if (isrc.trim() === '') {
-			error = 'Enter an ISRC to add.';
+		const newTitle = title.trim();
+		if (!newTitle) {
+			error = 'A track needs a title.';
 			return;
 		}
 		if (isrcProblem) {
@@ -28,21 +34,27 @@
 			return;
 		}
 
+		const renaming = newTitle !== track.title;
+		const addingIsrc = isrc.trim() !== '';
+		if (!renaming && !addingIsrc) {
+			error = 'Nothing to change yet.';
+			return;
+		}
+
 		saving = true;
 		try {
-			const response = await fetch(`${API_BASE}/tracks/${track.id}`, {
-				method: 'PATCH',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ isrc: isrc.trim() })
-			});
-			if (!response.ok) {
-				const data = await response.json().catch(() => ({}));
-				throw new Error(data.error ?? 'Could not save the ISRC');
-			}
-			onTrackUpdated();
+			await apiRequest(
+				`/tracks/${track.id}`,
+				'PATCH',
+				{ ...(renaming && { title: newTitle }), ...(addingIsrc && { isrc: isrc.trim() }) },
+				'Could not save the track'
+			);
+			onTrackUpdated(
+				renaming && addingIsrc ? 'Track updated' : renaming ? 'Track renamed' : 'ISRC added'
+			);
 		} catch (err) {
 			console.error(err);
-			error = err instanceof Error ? err.message : 'Could not save the ISRC';
+			error = err instanceof Error ? err.message : 'Could not save the track';
 		} finally {
 			saving = false;
 		}
@@ -52,22 +64,29 @@
 <h3>Edit track</h3>
 
 <dl class="details">
-	<dt>Title</dt>
-	<dd>{track.title}</dd>
 	<dt>Length</dt>
 	<dd>{prettifyDuration(track.duration_seconds)}</dd>
 	<dt>ISRC</dt>
 	<dd class="isrc">{track.isrc ? formatIsrc(track.isrc) : 'None yet'}</dd>
 </dl>
-<p class="hint">A track's title can't be changed once it's uploaded.</p>
 
-{#if track.isrc}
-	<p class="hint">This track's ISRC is set and can't be changed.</p>
-{:else}
-	<form onsubmit={handleSubmit}>
-		{#if error}
-			<p class="error">{error}</p>
-		{/if}
+<form onsubmit={handleSubmit}>
+	{#if error}
+		<p class="error">{error}</p>
+	{/if}
+	<label>
+		Title
+		<input
+			type="text"
+			autocomplete="off"
+			bind:value={() => title, (value) => (titleDraft = value)}
+			disabled={saving}
+		/>
+	</label>
+
+	{#if track.isrc}
+		<p class="hint">This track's ISRC is set and can't be changed.</p>
+	{:else}
 		<label>
 			Add an ISRC
 			<input
@@ -84,9 +103,10 @@
 		{#if isrcProblem}
 			<small class="error">{isrcProblem}</small>
 		{/if}
-		<button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save ISRC'}</button>
-	</form>
-{/if}
+	{/if}
+
+	<button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button>
+</form>
 
 <style>
 	.details {

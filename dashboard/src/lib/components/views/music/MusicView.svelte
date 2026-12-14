@@ -100,14 +100,19 @@
 					}}
 				/>
 			{:else if activeForm.type === 'editTrack' && editingTrack}
-				<EditTrackForm
-					track={editingTrack}
-					onTrackUpdated={() => {
-						refreshTracks();
-						closeForm();
-						showNotice('ISRC added');
-					}}
-				/>
+				<!-- Keyed so picking a different track starts the form fresh -->
+				{#key editingTrack.id}
+					<EditTrackForm
+						track={editingTrack}
+						onTrackUpdated={(message) => {
+							refreshTracks();
+							// Releases list their tracks by title too
+							refreshReleases();
+							closeForm();
+							showNotice(message);
+						}}
+					/>
+				{/key}
 			{:else if activeForm.type === 'editRelease' && editingRelease}
 				<EditReleaseForm
 					release={editingRelease}

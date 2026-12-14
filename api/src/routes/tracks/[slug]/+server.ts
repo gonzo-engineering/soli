@@ -2,6 +2,8 @@ import { supabase } from '$lib/server/supabase';
 import type { RequestHandler } from '@sveltejs/kit';
 import { TABLES } from '@soli/shared/config';
 import { isUuid, normaliseIsrc } from '@soli/shared/utils';
+import { requireUser } from '$lib/server/auth';
+import { loadTrackForMember } from '$lib/server/tracks';
 import {
 	findIsrcOwner,
 	INVALID_ISRC_MESSAGE,
@@ -9,43 +11,61 @@ import {
 	UNIQUE_VIOLATION
 } from '$lib/server/isrc';
 
-// Adds an ISRC to a track that doesn't have one yet. An ISRC that is already set is never
-// changed here: it identifies the recording, and other things may rely on it.
+// Edits one of an artist's tracks. Only a member of the track's artist may do this.
+// - `title`: can be corrected freely. A typo shouldn't be permanent.
+// - `isrc`: can only be added to a track that doesn't have one yet. An ISRC that is already set is
+//   never changed here: it identifies the recording, and other things may rely on it.
 export const PATCH: RequestHandler = async ({ params, request }) => {
+	const user = await requireUser(request);
+
 	if (!isUuid(params.slug)) {
 		return Response.json({ error: 'Invalid track ID' }, { status: 400 });
 	}
 
 	const body = await request.json().catch(() => null);
-	const isrc = typeof body?.isrc === 'string' ? normaliseIsrc(body.isrc) : null;
-	if (!isrc) return Response.json({ error: INVALID_ISRC_MESSAGE }, { status: 400 });
 
-	const { data: track, error: readError } = await supabase
-		.from(TABLES.tracks)
-		.select('id, artist_id, isrc')
-		.eq('id', params.slug)
-		.maybeSingle();
-
-	if (readError) {
-		console.error('Error reading track:', readError);
-		return Response.json({ error: 'Failed to read the track' }, { status: 500 });
+	let title: string | undefined;
+	if (body?.title !== undefined) {
+		if (typeof body.title !== 'string' || !body.title.trim()) {
+			return Response.json({ error: 'A track needs a title' }, { status: 400 });
+		}
+		title = body.title.trim();
 	}
-	if (!track) return Response.json({ error: 'Track not found' }, { status: 404 });
-	if (track.isrc === isrc) return Response.json({ success: true, isrc });
-	if (track.isrc)
-		return Response.json({ error: 'This track already has an ISRC' }, { status: 409 });
 
-	// `.is('isrc', null)` makes this do nothing if an ISRC was set in the meantime
-	const { data: updated, error: updateError } = await supabase
-		.from(TABLES.tracks)
-		.update({ isrc })
-		.eq('id', params.slug)
-		.is('isrc', null)
-		.select('id');
+	let isrc: string | undefined;
+	if (body?.isrc !== undefined) {
+		const normalised = typeof body.isrc === 'string' ? normaliseIsrc(body.isrc) : null;
+		if (!normalised) return Response.json({ error: INVALID_ISRC_MESSAGE }, { status: 400 });
+		isrc = normalised;
+	}
+
+	if (title === undefined && isrc === undefined) {
+		return Response.json({ error: 'Nothing to update' }, { status: 400 });
+	}
+
+	const track = await loadTrackForMember(user.id, params.slug);
+	if ('response' in track) return track.response;
+
+	if (isrc !== undefined && track.isrc && track.isrc !== isrc) {
+		return Response.json({ error: 'This track already has an ISRC' }, { status: 409 });
+	}
+
+	// Sending the ISRC it already has is fine, it just isn't a change
+	const addingIsrc = isrc !== undefined && !track.isrc;
+	const changes = { ...(title !== undefined && { title }), ...(addingIsrc && { isrc }) };
+	if (Object.keys(changes).length === 0) {
+		return Response.json({ success: true, isrc: track.isrc });
+	}
+
+	const update = supabase.from(TABLES.tracks).update(changes).eq('id', params.slug);
+	// `.is('isrc', null)` makes the update do nothing if an ISRC was set in the meantime
+	const { data: updated, error: updateError } = await (
+		addingIsrc ? update.is('isrc', null) : update
+	).select('id');
 
 	if (updateError) {
 		if (updateError.code === UNIQUE_VIOLATION) {
-			const owner = await findIsrcOwner(isrc, track.artist_id);
+			const owner = await findIsrcOwner(isrc!, track.artistId);
 			return Response.json(
 				{
 					error:
@@ -56,14 +76,16 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 				{ status: 409 }
 			);
 		}
-		console.error('Error adding ISRC to track:', updateError);
-		return Response.json({ error: 'Failed to save the ISRC' }, { status: 500 });
+		console.error('Error updating track:', updateError);
+		return Response.json({ error: 'Failed to save the track' }, { status: 500 });
 	}
 	if (!updated || updated.length === 0) {
-		return Response.json({ error: 'This track already has an ISRC' }, { status: 409 });
+		return addingIsrc
+			? Response.json({ error: 'This track already has an ISRC' }, { status: 409 })
+			: Response.json({ error: 'Track not found' }, { status: 404 });
 	}
 
-	return Response.json({ success: true, isrc });
+	return Response.json({ success: true, title, isrc: addingIsrc ? isrc : track.isrc });
 };
 
 export const DELETE: RequestHandler = async ({ params }) => {
