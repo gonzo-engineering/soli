@@ -84,14 +84,15 @@ export const createTrackRow = async ({
 };
 
 // For routes where an artist's member acts on one of its tracks: loads the track and checks the
-// caller belongs to its artist. Returns the artist id, or a response to send straight back.
+// caller belongs to its artist. Returns the artist id and the track's current ISRC (if it has
+// one), or a response to send straight back.
 export const loadTrackForMember = async (
 	userId: string,
 	trackId: string
-): Promise<{ artistId: string } | { response: Response }> => {
+): Promise<{ artistId: string; isrc: string | null } | { response: Response }> => {
 	const { data: track, error } = await supabase
 		.from(TABLES.tracks)
-		.select('artist_id')
+		.select('artist_id, isrc')
 		.eq('id', trackId)
 		.maybeSingle();
 	if (error) {
@@ -104,5 +105,5 @@ export const loadTrackForMember = async (
 			response: Response.json({ error: 'Not a member of this track’s artist' }, { status: 403 })
 		};
 	}
-	return { artistId: track.artist_id };
+	return { artistId: track.artist_id, isrc: track.isrc };
 };

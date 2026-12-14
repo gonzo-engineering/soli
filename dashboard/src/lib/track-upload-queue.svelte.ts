@@ -1,6 +1,6 @@
+import { apiRequest } from '$lib/authed-api';
 import { API_BASE } from '$lib/config';
 import { pinDirectory } from '$lib/pin-directory';
-import { getApiAccessToken } from '$lib/remote-functions/login.remote';
 import { parseBlob } from 'music-metadata';
 import {
 	encryptMp3ToHls,
@@ -180,24 +180,6 @@ export class TrackUploadQueue {
 		return { succeeded, failed: queue.length - succeeded };
 	}
 
-	// Sends a JSON request to the API as the signed-in artist. Throws with the API's message.
-	async #api<T>(path: string, method: string, body: unknown, fallback: string): Promise<T> {
-		const accessToken = await getApiAccessToken();
-		if (!accessToken) throw new Error('You are signed out. Sign in again to upload.');
-
-		const response = await fetch(`${API_BASE}${path}`, {
-			method,
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${accessToken}`
-			},
-			body: JSON.stringify(body)
-		});
-		const data = await response.json().catch(() => ({}));
-		if (!response.ok) throw new Error(data.error ?? fallback);
-		return data as T;
-	}
-
 	// The audio is encrypted here, in the browser. Only ciphertext and a playlist are pinned to
 	// IPFS; the key goes to the API, which hands it out to listeners who have paid for a play.
 	// Soli never holds a playable copy of the file.
@@ -208,7 +190,7 @@ export class TrackUploadQueue {
 		let trackId: string | undefined;
 
 		try {
-			const prepared = await this.#api<{ trackId: string }>(
+			const prepared = await apiRequest<{ trackId: string }>(
 				'/tracks/prepare',
 				'POST',
 				{
@@ -230,7 +212,7 @@ export class TrackUploadQueue {
 				throw new Error('Could not read this MP3. Try re-exporting it.');
 			}
 
-			const { url } = await this.#api<{ url: string }>(
+			const { url } = await apiRequest<{ url: string }>(
 				`/tracks/${trackId}/pin-url`,
 				'POST',
 				{},
@@ -246,7 +228,7 @@ export class TrackUploadQueue {
 			);
 
 			// Until this succeeds the track has no key and no location, so it can't be played
-			await this.#api(
+			await apiRequest(
 				`/tracks/${trackId}/key`,
 				'PUT',
 				{ keyHex: encrypted.keyHex, cid },
