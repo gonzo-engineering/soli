@@ -92,7 +92,6 @@
 			artist: release.artist
 		}))}
 		userProfile={data.profileData}
-		userLikedTracks={data.likedTracks}
 		userMixtapes={data.mixtapes}
 		releaseIsNotOutYet={new Date(release.release_date) > new Date()}
 	/>

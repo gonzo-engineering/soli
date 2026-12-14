@@ -4,8 +4,7 @@ import type {
 	CollectionHydrated,
 	Listener,
 	MixtapeHydrated,
-	ReleaseHydrated,
-	TrackHydrated
+	ReleaseHydrated
 } from '@soli/shared/types';
 import { createApi, type Api } from '$lib/utils/api';
 
@@ -16,28 +15,19 @@ const orElse = <T>(promise: Promise<T>, fallback: T) =>
 	});
 
 const loadUserData = async (api: Api, userId: string) => {
-	const [
-		profileData,
-		collections,
-		likedTracks,
-		likedReleases,
-		followedArtists,
-		mixtapes,
-		linkedArtists
-	] = await Promise.all([
-		orElse<Listener | null>(api.user.profile(userId), null),
-		orElse<CollectionHydrated[]>(api.user.collections(userId), []),
-		orElse<TrackHydrated[]>(api.user.likes(userId), []),
-		orElse<ReleaseHydrated[]>(api.user.likedReleases(userId), []),
-		orElse<string[]>(api.user.following(userId), []),
-		orElse<MixtapeHydrated[]>(api.user.mixtapes(userId), []),
-		orElse<ArtistHydrated[]>(api.user.artists(userId), [])
-	]);
+	const [profileData, collections, likedReleases, followedArtists, mixtapes, linkedArtists] =
+		await Promise.all([
+			orElse<Listener | null>(api.user.profile(userId), null),
+			orElse<CollectionHydrated[]>(api.user.collections(userId), []),
+			orElse<ReleaseHydrated[]>(api.user.likedReleases(userId), []),
+			orElse<string[]>(api.user.following(userId), []),
+			orElse<MixtapeHydrated[]>(api.user.mixtapes(userId), []),
+			orElse<ArtistHydrated[]>(api.user.artists(userId), [])
+		]);
 
 	return {
 		profileData,
 		collections,
-		likedTracks,
 		likedReleases,
 		followedArtists,
 		mixtapes,
@@ -48,7 +38,6 @@ const loadUserData = async (api: Api, userId: string) => {
 const noUserData = {
 	profileData: null as Listener | null,
 	collections: [] as CollectionHydrated[],
-	likedTracks: [] as TrackHydrated[],
 	likedReleases: [] as ReleaseHydrated[],
 	followedArtists: [] as string[],
 	mixtapes: [] as MixtapeHydrated[],

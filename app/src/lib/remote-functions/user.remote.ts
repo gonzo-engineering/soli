@@ -1,4 +1,5 @@
-import { form, query } from '$app/server';
+import { form, getRequestEvent, query } from '$app/server';
+import type { TrackHydrated } from '@soli/shared/types';
 import { API_BASE, REQUEST_HEADER_BOILERPLATE } from '$lib/global/config';
 import * as z from 'zod';
 import { requireAuth } from './auth-check';
@@ -39,14 +40,39 @@ export const toggleLikedRelease = form(
 	}
 );
 
+/** The signed-in listener's liked tracks, in full. Guests get an empty list. */
+export const getLikedTracks = query(async (): Promise<TrackHydrated[]> => {
+	const userId = getRequestEvent().locals.user?.id;
+	return userId ? createApi(fetch).user.likes(userId) : [];
+});
+
+/**
+ * Just the IDs of the liked tracks, which is all a like button needs. It is separate from
+ * `getLikedTracks` so an optimistic "like" can add an ID without having the whole track.
+ */
+export const getLikedTrackIds = query(async (): Promise<string[]> => {
+	const likedTracks = await getLikedTracks();
+	return likedTracks.map((track) => track.id);
+});
+
 export const toggleLikedTrack = form(ToggleLikedTrackForm, async ({ trackId, addOrRemove }) => {
 	const userId = requireAuth().id;
 
-	await fetch(`${API_BASE}/users/${userId}/likes`, {
+	const response = await fetch(`${API_BASE}/users/${userId}/likes`, {
 		method: addOrRemove === 'remove' ? 'DELETE' : 'POST',
 		headers: REQUEST_HEADER_BOILERPLATE,
 		body: JSON.stringify({ trackId })
 	});
+
+	if (!response.ok) {
+		throw new Error(`Could not ${addOrRemove} liked track (${response.status})`);
+	}
+
+	// A single-flight mutation: the fresh lists travel back in this same response. Setting a query
+	// here also stops SvelteKit re-running every load function after the form succeeds.
+	const likedTracks = await createApi(fetch).user.likes(userId);
+	getLikedTracks().set(likedTracks);
+	getLikedTrackIds().set(likedTracks.map((track) => track.id));
 });
 
 export const tokensCheckout = query(

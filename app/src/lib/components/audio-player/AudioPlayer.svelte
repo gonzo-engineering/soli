@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { trackIdFromKeyUri } from '@soli/shared/audio';
 	import { STREAM_THRESHOLD_SECONDS } from '@soli/shared/config';
-	import type { ArtistHydrated, ReleaseHydrated, Track, TrackHydrated } from '@soli/shared/types';
+	import type { ArtistHydrated, ReleaseHydrated, Track } from '@soli/shared/types';
 	import { ButtonWrapper, Icon } from '@soli/shared/components';
 	import { isUuid } from '@soli/shared/utils';
 
@@ -24,7 +24,6 @@
 		track,
 		release,
 		songUrl,
-		likedTracks,
 		linkedArtists
 	}: {
 		userId: string;
@@ -33,7 +32,6 @@
 		track: Track;
 		release: ReleaseHydrated;
 		songUrl: string;
-		likedTracks: TrackHydrated[];
 		linkedArtists: ArtistHydrated[];
 	} = $props();
 
@@ -241,7 +239,7 @@
 						>{release.artist.name}</a
 					>
 				</div>
-				<TrackLikeButton trackID={track.id} {likedTracks} />
+				<TrackLikeButton trackID={track.id} />
 				{#if !fullPage}
 					<ButtonWrapper
 						label={fullPage ? 'Minimize player' : 'Expand player'}

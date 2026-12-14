@@ -13,7 +13,6 @@
 		showReleaseAndArtist = false,
 		userProfile,
 		mixtapes,
-		likedTracks,
 		releaseIsNotOutYet = false
 	}: {
 		i?: number;
@@ -21,7 +20,6 @@
 		showReleaseAndArtist: boolean;
 		userProfile: Listener;
 		mixtapes: MixtapeHydrated[];
-		likedTracks: TrackHydrated[];
 		releaseIsNotOutYet?: boolean;
 	} = $props();
 
@@ -43,7 +41,7 @@
 	</td>
 	{#if userProfile && !releaseIsNotOutYet}
 		<td>
-			<TrackLikeButton trackID={track.id} {likedTracks} />
+			<TrackLikeButton trackID={track.id} />
 		</td>
 		<td>
 			<ButtonWrapper label="More options" onClickFunction={() => (popupMenuOpen = !popupMenuOpen)}>
