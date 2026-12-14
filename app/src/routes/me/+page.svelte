@@ -3,7 +3,11 @@
 	import ContentBlock from '$lib/components/ContentBlock.svelte';
 	import { tokensCheckout, updateUserSettings } from '$lib/remote-functions/user.remote';
 	import { signOut } from '$lib/remote-functions/login.remote';
-	import { PLATFORM_FEE_PERCENTAGE } from '@soli/shared/config';
+	import {
+		PAY_PER_STREAM_MAX,
+		PAY_PER_STREAM_MIN,
+		PLATFORM_FEE_PERCENTAGE
+	} from '@soli/shared/config';
 
 	let { data } = $props();
 
@@ -43,8 +47,8 @@
 				<input
 					{...updateUserSettings.fields.payPerStream.as('number')}
 					value={profileData?.pay_per_stream ?? 3}
-					min="1"
-					max="5"
+					min={PAY_PER_STREAM_MIN}
+					max={PAY_PER_STREAM_MAX}
 				/>
 			</label>
 			<button type="submit">Update settings</button>

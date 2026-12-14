@@ -1,16 +1,8 @@
-import { command, getRequestEvent, query } from '$app/server';
+import { command, query } from '$app/server';
 import { PUBLIC_GATEWAY_URL } from '$env/static/public';
 import { API_BASE, REQUEST_HEADER_BOILERPLATE } from '$lib/global/config';
 import * as z from 'zod';
-import { requireAuth } from './auth-check';
-
-// The API identifies listeners by their Supabase access token, not by anything in the body.
-const authedHeaders = () => {
-	requireAuth();
-	const token = getRequestEvent().locals.session?.access_token;
-	if (!token) throw new Error('User is not authenticated');
-	return { ...REQUEST_HEADER_BOILERPLATE, authorization: `Bearer ${token}` };
-};
+import { authedHeaders } from './auth-check';
 
 // Opens a play session for an encrypted track. Nothing is charged yet.
 // 'legacy' means the track has no encrypted copy, so the old signed-URL path applies.
