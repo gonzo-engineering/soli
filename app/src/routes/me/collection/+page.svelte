@@ -1,11 +1,12 @@
 <script lang="ts">
-	import type { ReleaseHydrated } from '@soli/shared/types';
 	import BreadcrumbLinks from '$lib/components/layout/BreadcrumbLinks.svelte';
 	import GridWrapper from '$lib/components/GridWrapper.svelte';
 	import ReleaseCard from '$lib/components/ReleaseCard.svelte';
+	import { getLikedReleases } from '$lib/remote-functions/user.remote';
 	import { makeImageLink } from '$lib/utils';
 
-	let { data }: { data: { likedReleases: ReleaseHydrated[] } } = $props();
+	// A query, not layout data, so removing a release from the collection updates this list
+	const likedReleases = $derived(await getLikedReleases());
 </script>
 
 <svelte:head>
@@ -17,9 +18,9 @@
 
 <h2>My collection</h2>
 
-{#if data.likedReleases.length > 0}
+{#if likedReleases.length > 0}
 	<GridWrapper gridItemSize="150px" gridGap="20px">
-		{#each data.likedReleases as release (release.id)}
+		{#each likedReleases as release (release.id)}
 			<ReleaseCard
 				link={`/releases/${release.id}`}
 				name={release.title}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ButtonWrapper, Icon } from '@soli/shared/components';
-	import type { ArtistHydrated, IconKey, Listener, TrackHydrated } from '@soli/shared/types';
+	import type { ArtistHydrated, IconKey, Listener } from '@soli/shared/types';
 
 	import { userState } from '$lib/global/state.svelte';
 	import { getHydratedRelease } from '$lib/remote-functions/releases.remote';
@@ -12,13 +12,11 @@
 		searchIsOpen = $bindable(),
 		userId,
 		userProfileData,
-		userLikedTracks,
 		userLinkedArtists
 	}: {
 		searchIsOpen: boolean;
 		userId: string;
 		userProfileData: Listener;
-		userLikedTracks: TrackHydrated[];
 		userLinkedArtists: ArtistHydrated[];
 	} = $props();
 
@@ -51,7 +49,6 @@
 			track={userState.activeSong}
 			release={currentReleaseHydrated}
 			songUrl={userState.activeSongUrl}
-			likedTracks={userLikedTracks}
 			linkedArtists={userLinkedArtists}
 		/>
 	{/if}

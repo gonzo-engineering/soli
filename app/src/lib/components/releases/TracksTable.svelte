@@ -5,14 +5,12 @@
 	const {
 		tracks,
 		userProfile,
-		userLikedTracks,
 		userMixtapes,
 		showReleaseAndArtist = false,
 		releaseIsNotOutYet = false
 	}: {
 		tracks: TrackHydrated[];
 		userProfile: Listener;
-		userLikedTracks: TrackHydrated[];
 		userMixtapes: MixtapeHydrated[];
 		showReleaseAndArtist?: boolean;
 		releaseIsNotOutYet?: boolean;
@@ -43,9 +41,8 @@
 				{track}
 				{showReleaseAndArtist}
 				{userProfile}
-				likedTracks={userLikedTracks}
 				mixtapes={userMixtapes}
-				releaseIsNotOutYet={releaseIsNotOutYet}
+				{releaseIsNotOutYet}
 			/>
 		{/each}
 	</tbody>

@@ -49,7 +49,7 @@
 			</div>
 		</div>
 		{#if data.profileData}
-			<ReleaseLikeButton releaseId={release.id} likedReleases={data.likedReleases} />
+			<ReleaseLikeButton releaseId={release.id} />
 		{/if}
 	</div>
 
@@ -92,7 +92,6 @@
 			artist: release.artist
 		}))}
 		userProfile={data.profileData}
-		userLikedTracks={data.likedTracks}
 		userMixtapes={data.mixtapes}
 		releaseIsNotOutYet={new Date(release.release_date) > new Date()}
 	/>
@@ -122,7 +121,6 @@
 		display: flex;
 		flex-direction: row;
 		justify-content: space-between;
-		align-items: center;
 		gap: 1rem;
 	}
 	.upcoming-release-indicator {
