@@ -36,7 +36,15 @@ const noUserData = {
 	linkedArtists: [] as ArtistHydrated[]
 };
 
-export const load: LayoutServerLoad = async ({ locals: { session, user }, cookies, fetch }) => {
+export const load: LayoutServerLoad = async ({
+	locals: { session, user },
+	cookies,
+	fetch,
+	depends
+}) => {
+	// Lets the player reload this (and so the listener's balance) after charging for a stream
+	depends('app:profile');
+
 	const userData = session ? await loadUserData(createApi(fetch), session.user.id) : noUserData;
 
 	return {

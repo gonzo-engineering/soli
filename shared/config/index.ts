@@ -12,6 +12,10 @@ export const STRIPE_API_VERSION = '2026-05-27.dahlia';
 export const PLATFORM_FEE_PERCENTAGE = 0.1;
 export const STREAM_THRESHOLD_SECONDS = 30;
 
+// What a listener may set as the price of one stream, in tokens
+export const PAY_PER_STREAM_MIN = 1;
+export const PAY_PER_STREAM_MAX = 5;
+
 // Tracks are uploaded as MP3 only: streaming doesn't need more, and large lossless files are
 // slow to upload, slow to stream and often fail. This must stay in step with the 'tracks'
 // storage bucket's file size limit.

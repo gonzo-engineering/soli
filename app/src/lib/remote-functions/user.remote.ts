@@ -1,8 +1,9 @@
-import { form, getRequestEvent, query } from '$app/server';
+import { command, form, getRequestEvent, query } from '$app/server';
+import { PAY_PER_STREAM_MAX, PAY_PER_STREAM_MIN } from '@soli/shared/config';
 import type { ReleaseHydrated, TrackHydrated } from '@soli/shared/types';
 import { API_BASE, REQUEST_HEADER_BOILERPLATE } from '$lib/global/config';
 import * as z from 'zod';
-import { requireAuth } from './auth-check';
+import { authedHeaders, requireAuth } from './auth-check';
 import { createApi } from '$lib/utils/api';
 
 const ToggleLikedTrackForm = z.object({
@@ -135,40 +136,37 @@ export const tokensCheckout = query(
 	}
 );
 
-export const updateUserTokensBalance = query(
-	z.object({
-		userId: z.string(),
-		tokens: z.number(),
-		addOrSubtract: z.enum(['add', 'subtract'])
-	}),
-	async ({ userId, tokens, addOrSubtract }) => {
-		const balanceChange = addOrSubtract === 'add' ? tokens : -tokens;
-		const response = await fetch(`${API_BASE}/users/${userId}`, {
+// Charges one stream of a track that isn't encrypted yet. Encrypted tracks are charged by the
+// server when their play session commits. The API only ever takes tokens away here, never below
+// zero. A command, not a query: a charge must never be answered from a cache.
+export const chargeTokens = command(
+	z.object({ tokens: z.number().positive() }),
+	async ({ tokens }) => {
+		const response = await fetch(`${API_BASE}/users/${requireAuth().id}`, {
 			method: 'PATCH',
-			headers: REQUEST_HEADER_BOILERPLATE,
-			body: JSON.stringify({ balanceChange })
+			headers: authedHeaders(),
+			body: JSON.stringify({ balanceChange: -tokens })
 		});
 
 		if (response.ok) {
-			console.log('User tokens balance updated successfully');
-			return { success: true };
-		} else {
-			console.error('Error updating user tokens balance:', response.statusText);
-			return { success: false };
+			const { balance } = await response.json();
+			return { success: true as const, balance: balance as number };
 		}
+		console.error('Error charging tokens:', response.status);
+		return { success: false as const, insufficient: response.status === 402 };
 	}
 );
 
 export const updateUserSettings = form(
 	z.object({
 		firstName: z.string().min(1),
-		payPerStream: z.number().min(1).max(5)
+		payPerStream: z.number().min(PAY_PER_STREAM_MIN).max(PAY_PER_STREAM_MAX)
 	}),
 	async ({ firstName, payPerStream }) => {
 		const userId = requireAuth().id;
 		const response = await fetch(`${API_BASE}/users/${userId}`, {
 			method: 'PATCH',
-			headers: REQUEST_HEADER_BOILERPLATE,
+			headers: authedHeaders(),
 			body: JSON.stringify({
 				updateProfileInfo: {
 					first_name: firstName,

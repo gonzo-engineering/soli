@@ -41,7 +41,7 @@
 
 <nav>
 	<PlaybackError />
-	{#if userState.activeSong && userState.activeSongRelease && userProfileData.tokens_balance && userState.activeSongUrl && userId && userProfileData.pay_per_stream && currentReleaseHydrated}
+	{#if userState.activeSong && userState.activeSongRelease && userState.activeSongUrl && userId && userProfileData.pay_per_stream && currentReleaseHydrated}
 		<AudioPlayer
 			{userId}
 			userBalance={userProfileData.tokens_balance}

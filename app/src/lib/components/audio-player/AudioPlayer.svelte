@@ -5,11 +5,12 @@
 	import { ButtonWrapper, Icon } from '@soli/shared/components';
 	import { isUuid } from '@soli/shared/utils';
 
+	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { API_BASE } from '$lib/global/config';
 	import { userState } from '$lib/global/state.svelte.js';
 	import { commitPlay, logStream } from '$lib/remote-functions/listening.remote';
-	import { updateUserTokensBalance } from '$lib/remote-functions/user.remote';
+	import { chargeTokens } from '$lib/remote-functions/user.remote';
 	import { makeImageLink } from '$lib/utils';
 	import { setActiveSong, stopPlayback } from '$lib/utils/audio-playback';
 	import Logo from '../layout/Logo.svelte';
@@ -60,6 +61,9 @@
 		if (listenedSeconds >= STREAM_THRESHOLD_SECONDS) {
 			charged = true;
 			const chargeResult = await chargeForStreamAndLog(artistIsLinkedToUser);
+			// Reload the profile so the next track in a release or mixtape is checked against the
+			// balance as it is now, not as it was when the page loaded
+			void invalidate('app:profile');
 			if (chargeResult.success && !artistIsLinkedToUser) {
 				showPaymentPopup();
 			} else if (!chargeResult.success) {
@@ -96,25 +100,24 @@
 			return { success: logResult.success };
 		}
 
-		const [balanceUpdateResult, logResult] = await Promise.all([
-			updateUserTokensBalance({
-				userId,
-				tokens: userPayPerStream,
-				addOrSubtract: 'subtract'
-			}),
-			logStream({
-				streamId: userState.activeStreamSessionId!,
-				userId,
-				artistId: release.artist_id,
-				trackId: track.id,
-				tokensUsed: userPayPerStream
-			})
-		]);
+		// Take the tokens first. Logging the stream is what pays the artist, so only do that if
+		// the listener could actually afford it.
+		const charge = await chargeTokens({ tokens: userPayPerStream });
+		if (!charge.success) {
+			console.error('Error charging for stream', charge.insufficient ? '(not enough tokens)' : '');
+			return { success: false };
+		}
 
-		if (!balanceUpdateResult.success) console.error('Error updating user balance');
+		const logResult = await logStream({
+			streamId: userState.activeStreamSessionId!,
+			userId,
+			artistId: release.artist_id,
+			trackId: track.id,
+			tokensUsed: userPayPerStream
+		});
 		if (!logResult.success) console.error('Error logging stream');
 
-		return { success: balanceUpdateResult.success && logResult.success };
+		return { success: logResult.success };
 	};
 
 	$effect(() => {
