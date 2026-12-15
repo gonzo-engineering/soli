@@ -15,16 +15,35 @@ export const trackIdFromKeyUri = (uri: string) =>
 	uri.startsWith(KEY_URI_PREFIX) ? uri.slice(KEY_URI_PREFIX.length) : null;
 
 export const HLS_PLAYLIST_NAME = 'index.m3u8';
-export const HLS_SEGMENT_SECONDS = 6;
+// Segments start short and grow, so that the player never has to fetch a segment longer than the
+// audio it already holds: each is at most as long as everything before it (4s, 4s, 8s, 16s, then
+// `max`). A fixed long second segment let playback run out of audio while it was still downloading
+// (a 590 KB segment took 4s on a slow gateway, the length of the first segment). The cap keeps the
+// request count, which is billed, low for the rest of the track.
+export const HLS_FIRST_SEGMENT_SECONDS = 4;
+export const HLS_MAX_SEGMENT_SECONDS = 20;
+
+export type SegmentLengths = { first: number; max: number };
+export const DEFAULT_SEGMENT_LENGTHS: SegmentLengths = {
+	first: HLS_FIRST_SEGMENT_SECONDS,
+	max: HLS_MAX_SEGMENT_SECONDS
+};
 
 export type Mp3Segment = { bytes: Uint8Array; duration: number };
 
-/** Splits an MP3 into runs of whole frames, each at least `targetSeconds` long (bar the last). */
-export const splitMp3 = (bytes: Uint8Array, targetSeconds = HLS_SEGMENT_SECONDS): Mp3Segment[] => {
+/**
+ * Splits an MP3 into runs of whole frames. Each is at least as long as the audio before it (and at
+ * least `lengths.first`), up to `lengths.max`; the last is whatever is left.
+ */
+export const splitMp3 = (
+	bytes: Uint8Array,
+	lengths: SegmentLengths = DEFAULT_SEGMENT_LENGTHS
+): Mp3Segment[] => {
 	const segments: Mp3Segment[] = [];
 	let i = id3v2Size(bytes);
 	let start = -1;
 	let seconds = 0;
+	let before = 0; // seconds in the segments finished so far
 	let frames = 0;
 
 	while (i < bytes.length) {
@@ -37,8 +56,9 @@ export const splitMp3 = (bytes: Uint8Array, targetSeconds = HLS_SEGMENT_SECONDS)
 		seconds += frame.samples / frame.sampleRate;
 		frames++;
 		i += frame.length;
-		if (seconds >= targetSeconds) {
+		if (seconds >= Math.min(lengths.max, Math.max(lengths.first, before))) {
 			segments.push({ bytes: bytes.subarray(start, i), duration: seconds });
+			before += seconds;
 			start = -1;
 			seconds = 0;
 			frames = 0;
@@ -85,11 +105,11 @@ export type EncryptedHls = {
  */
 export const encryptMp3ToHls = async (
 	mp3: Uint8Array,
-	{ keyUrl, segmentSeconds = HLS_SEGMENT_SECONDS }: { keyUrl: string; segmentSeconds?: number }
+	{ keyUrl, segmentLengths }: { keyUrl: string; segmentLengths?: SegmentLengths }
 ): Promise<EncryptedHls> => {
 	const rawKey = crypto.getRandomValues(new Uint8Array(16));
 	const key = await crypto.subtle.importKey('raw', rawKey, 'AES-CBC', false, ['encrypt']);
-	const segments = splitMp3(mp3, segmentSeconds);
+	const segments = splitMp3(mp3, segmentLengths);
 
 	const files: EncryptedHls['files'] = [];
 	let elapsed = 0;

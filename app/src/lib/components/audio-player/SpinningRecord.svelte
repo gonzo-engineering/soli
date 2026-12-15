@@ -29,6 +29,7 @@
 
 				<image
 					href={artworkUrl}
+					crossorigin="anonymous"
 					x="35"
 					y="35"
 					width="30"

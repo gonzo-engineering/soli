@@ -1,8 +1,8 @@
 import { PUBLIC_GATEWAY_URL } from '$env/static/public';
+import { makeImageLink as makeGatewayImageLink, type ImageWidth } from '@soli/shared/utils';
 
-export const makeImageLink = (cid: string, width: number) => {
-	return `https://${PUBLIC_GATEWAY_URL}/ipfs/${cid}?img-width=${width}`;
-};
+export const makeImageLink = (cid: string, width: ImageWidth) =>
+	makeGatewayImageLink(PUBLIC_GATEWAY_URL, cid, width);
 
 export const genres = [
 	'Ambient',

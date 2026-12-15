@@ -1,6 +1,17 @@
 import { IMAGE_UPLOAD_MAX_BYTES, PLATFORM_FEE_PERCENTAGE } from '../config';
 import type { ReleaseHydrated } from '../types/hydrated';
 
+// Artwork is only ever requested at these widths, so one cached image can serve every place that
+// shows it: 200 for lists and small previews, 500 for detail pages, the player and edit forms,
+// 1000 for large hero images.
+export const IMAGE_WIDTHS = [200, 500, 1000] as const;
+export type ImageWidth = (typeof IMAGE_WIDTHS)[number];
+
+/** `gateway` is the gateway host without a scheme (PUBLIC_GATEWAY_URL in each app). */
+export const makeImageLink = (gateway: string, cid: string, width: ImageWidth) => {
+	return `https://${gateway}/ipfs/${cid}?img-width=${width}`;
+};
+
 export const formatReleaseType = (type: string) => {
 	switch (type) {
 		case 'single':

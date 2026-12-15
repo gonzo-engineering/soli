@@ -1,6 +1,6 @@
 import { userState } from '$lib/global/state.svelte';
 import { playbackErrorMessage, type PlaybackFailure } from './playback-errors';
-import { getTrackUrl, startPlay } from '$lib/remote-functions/listening.remote';
+import { startPlay } from '$lib/remote-functions/listening.remote';
 import type { MixtapeHydrated, Release, Track } from '@soli/shared/types';
 
 // Stops the current track and tells the listener why. Clearing the song also drops its play
@@ -11,7 +11,6 @@ export const stopPlayback = (failure: PlaybackFailure | string) => {
 	userState.activeSongRelease = null;
 	userState.activeSongUrl = null;
 	userState.activeStreamSessionId = null;
-	userState.activeSongEncrypted = false;
 	userState.activeSongIsPaused = false;
 	userState.autoPlay = false;
 };
@@ -30,21 +29,21 @@ export const setActiveSong = async (
 	}
 
 	try {
-		// Encrypted tracks open a server-side play session; tracks without an encrypted copy
-		// yet fall back to the old signed-URL path, so both can coexist during the migration.
+		// Opens a server-side play session. Nothing is charged until the listener has listened.
 		const play = await startPlay(song.id);
 		if (play.status === 'insufficient') {
 			userState.playbackError = 'You don’t have enough tokens to play this track.';
 			return;
 		}
-		const encrypted = play.status === 'ok';
-		const songUrl = encrypted ? play.playlistUrl : await getTrackUrl(song.id);
+		if (play.status === 'unavailable') {
+			userState.playbackError = 'This track isn’t available to play right now.';
+			return;
+		}
 
 		userState.activeSong = song;
 		userState.activeSongRelease = release;
-		userState.activeSongEncrypted = encrypted;
-		userState.activeStreamSessionId = encrypted ? play.sessionId : crypto.randomUUID();
-		userState.activeSongUrl = songUrl;
+		userState.activeStreamSessionId = play.sessionId;
+		userState.activeSongUrl = play.playlistUrl;
 		userState.activeMixtape = mixtape || null;
 	} catch (err) {
 		console.error('Could not start playback:', err);

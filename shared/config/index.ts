@@ -21,16 +21,9 @@ export const PAY_PER_STREAM_MIN = 1;
 export const PAY_PER_STREAM_MAX = 5;
 
 // Tracks are uploaded as MP3 only: streaming doesn't need more, and large lossless files are
-// slow to upload, slow to stream and often fail. This must stay in step with the 'tracks'
-// storage bucket's file size limit.
+// slow to upload, slow to stream and often fail.
 export const TRACK_UPLOAD_MIME_TYPE = 'audio/mpeg';
 export const TRACK_UPLOAD_MAX_BYTES = 50 * 1024 * 1024;
-
-// Supabase storage buckets. Hopefully short-lived
-// before moving to an IPFS-based storage solution
-export const STORAGE_BUCKETS = {
-	tracks: 'tracks'
-};
 
 // Images (release artwork, artist and label profile images) travel through two serverless
 // functions on the way to storage, and Netlify rejects request bodies over 6 MB (less once a

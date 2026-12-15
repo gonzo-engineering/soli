@@ -41,7 +41,13 @@
 {/if}
 
 {#if image_cid}
-	<img class="label-image" src={makeImageLink(image_cid, 500)} alt={`Image of ${name}`} />
+	<img
+		class="label-image"
+		src={makeImageLink(image_cid, 500)}
+		alt={`Image of ${name}`}
+		crossorigin="anonymous"
+		decoding="async"
+	/>
 {/if}
 
 {#if data.label.description}

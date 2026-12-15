@@ -1,5 +1,6 @@
 import { PUBLIC_GATEWAY_URL } from '$env/static/public';
 import type { IconKey } from '@soli/shared/types';
+import { makeImageLink as makeGatewayImageLink, type ImageWidth } from '@soli/shared/utils';
 
 export const prettifyBalance = (tokensBalance: number) => {
 	return tokensBalance.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -11,9 +12,8 @@ export const prettifyPennies = (pence: number) => {
 	return `£${pounds}.${pennies < 10 ? '0' : ''}${pennies}`;
 };
 
-export const makeImageLink = (cid: string, width: number) => {
-	return `https://${PUBLIC_GATEWAY_URL}/ipfs/${cid}?img-width=${width}`;
-};
+export const makeImageLink = (cid: string, width: ImageWidth) =>
+	makeGatewayImageLink(PUBLIC_GATEWAY_URL, cid, width);
 
 export const decideIconKeyFromLink = (link: string): IconKey => {
 	if (link.includes('bandcamp.com')) return 'bandcamp';

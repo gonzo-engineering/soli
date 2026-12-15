@@ -14,9 +14,20 @@
 	<div class="artist-card">
 		<div class="artist-circle">
 			{#if image}
-				<img src={image} alt={`Image of ${name}`} />
+				<img
+					src={image}
+					alt={`Image of ${name}`}
+					crossorigin="anonymous"
+					loading="lazy"
+					decoding="async"
+				/>
 			{:else}
-				<img src="/person-placeholder.png" alt="Placeholder person" />
+				<img
+					src="/person-placeholder.png"
+					alt="Placeholder person"
+					loading="lazy"
+					decoding="async"
+				/>
 			{/if}
 		</div>
 		<div class="artist-name">{name}</div>
