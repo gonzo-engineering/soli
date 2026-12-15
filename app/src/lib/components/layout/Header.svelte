@@ -2,6 +2,7 @@
 	import { ButtonWrapper, Icon } from '@soli/shared/components';
 	import Logo from './Logo.svelte';
 	import { onMount } from 'svelte';
+	import { dismissIosInstallHint, shouldShowIosInstallHint } from '$lib/utils/ios-install-hint';
 
 	let {
 		userIsLoggedIn,
@@ -13,6 +14,13 @@
 
 	let showPWAInstallPrompt = $state(false);
 	let installPromptEvent: any | null = $state(null);
+	// iOS has no install prompt to trigger, so this only tells the listener how to do it themselves
+	let showIosInstallHint = $state(false);
+
+	const handleDismissIosHint = () => {
+		showIosInstallHint = false;
+		dismissIosInstallHint();
+	};
 
 	const handleInstallClick = () => {
 		if (installPromptEvent) {
@@ -25,6 +33,7 @@
 	};
 
 	onMount(() => {
+		showIosInstallHint = shouldShowIosInstallHint();
 		window.addEventListener('beforeinstallprompt', (e) => {
 			e.preventDefault();
 			installPromptEvent = e;
@@ -50,6 +59,15 @@
 		>
 			<span class="install-button">Install</span>
 		</ButtonWrapper> to your home screen for a better experience
+	</div>
+{/if}
+
+{#if showIosInstallHint && userIsLoggedIn}
+	<div class="install-prompt">
+		Install Soli: tap the Share button, then “Add to Home Screen”
+		<ButtonWrapper label="Dismiss" onClickFunction={handleDismissIosHint}>
+			<Icon key="cross" size={16} strokeMode />
+		</ButtonWrapper>
 	</div>
 {/if}
 
