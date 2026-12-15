@@ -4,13 +4,15 @@
 		artist = undefined,
 		imageSrc,
 		isAskew = false,
-		growsOnHover = false
+		growsOnHover = false,
+		loading = 'lazy'
 	}: {
 		name: string;
 		artist?: string;
 		imageSrc: string;
 		isAskew?: boolean;
 		growsOnHover?: boolean;
+		loading?: 'lazy' | 'eager';
 	} = $props();
 
 	const randomRotation = Math.floor(Math.random() * 4) - 2;
@@ -20,6 +22,9 @@
 <img
 	src={imageSrc}
 	alt={`Artwork for ${name} by ${artist}`}
+	crossorigin="anonymous"
+	{loading}
+	decoding="async"
 	style="--rotation: {cardRotation}deg"
 	class:grows-on-hover={growsOnHover}
 />

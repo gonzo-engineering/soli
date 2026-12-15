@@ -10,6 +10,8 @@
 		<img
 			src={artist.image_ipfs_cid ? makeImageLink(artist.image_ipfs_cid, 1000) : ''}
 			alt={artist.name}
+			crossorigin="anonymous"
+			decoding="async"
 		/>
 		<h2>{artist.name}</h2>
 	</div>

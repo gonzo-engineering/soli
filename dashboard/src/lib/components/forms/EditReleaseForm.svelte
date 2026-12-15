@@ -89,7 +89,12 @@
 			<input {...editRelease.fields.releaseId.as('hidden', release.id)} />
 
 			{#if release.artwork_ipfs_cid}
-				<img src={makeImageLink(release.artwork_ipfs_cid, 300)} alt="Current artwork" />
+				<img
+					src={makeImageLink(release.artwork_ipfs_cid, 500)}
+					alt="Current artwork"
+					loading="lazy"
+					decoding="async"
+				/>
 			{/if}
 			<label>
 				Artwork

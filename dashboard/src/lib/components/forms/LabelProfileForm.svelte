@@ -53,7 +53,12 @@
 
 	{#if currentLabelImageCID}
 		<div>
-			<img src={makeImageLink(currentLabelImageCID, 300)} alt="Current Label Profile" />
+			<img
+				src={makeImageLink(currentLabelImageCID, 500)}
+				alt="Current Label Profile"
+				loading="lazy"
+				decoding="async"
+			/>
 		</div>
 	{/if}
 	<label>

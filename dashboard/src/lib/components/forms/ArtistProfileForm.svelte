@@ -55,7 +55,12 @@
 
 	{#if currentArtistImageCID}
 		<div>
-			<img src={makeImageLink(currentArtistImageCID, 300)} alt="Current Artist Profile" />
+			<img
+				src={makeImageLink(currentArtistImageCID, 500)}
+				alt="Current Artist Profile"
+				loading="lazy"
+				decoding="async"
+			/>
 		</div>
 	{/if}
 	<label>

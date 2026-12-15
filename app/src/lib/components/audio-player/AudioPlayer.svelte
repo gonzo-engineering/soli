@@ -3,13 +3,13 @@
 	import { STREAM_THRESHOLD_SECONDS } from '@soli/shared/config';
 	import type { ArtistHydrated, ReleaseHydrated, Track } from '@soli/shared/types';
 	import { ButtonWrapper, Icon } from '@soli/shared/components';
-	import { isUuid } from '@soli/shared/utils';
+	import { IMAGE_WIDTHS, isUuid } from '@soli/shared/utils';
 
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { API_BASE } from '$lib/global/config';
 	import { userState } from '$lib/global/state.svelte.js';
-	import { commitPlay, recordLegacyStream } from '$lib/remote-functions/listening.remote';
+	import { commitPlay } from '$lib/remote-functions/listening.remote';
 	import { makeImageLink } from '$lib/utils';
 	import { setActiveSong, stopPlayback } from '$lib/utils/audio-playback';
 	import Logo from '../layout/Logo.svelte';
@@ -76,23 +76,11 @@
 		}, 3000);
 	};
 
+	// The server charges the listener against the play session opened when the track started, logs
+	// the stream and credits the artist (artists' own tracks are free).
 	const chargeForStreamAndLog = async () => {
-		// Encrypted tracks are charged by the server against the play session opened at the
-		// start. The server logs the stream and applies the price (artists' own tracks are free).
-		if (userState.activeSongEncrypted && userState.activeStreamSessionId) {
-			const result = await commitPlay(userState.activeStreamSessionId);
-			return { success: result.success };
-		}
-
-		// Not encrypted yet: the server charges the listener (artists' own tracks are free), logs
-		// the stream and credits the artist in one step.
-		const result = await recordLegacyStream({
-			streamId: userState.activeStreamSessionId!,
-			trackId: track.id
-		});
-		if (!result.success) {
-			console.error('Error recording stream', result.insufficient ? '(not enough tokens)' : '');
-		}
+		if (!userState.activeStreamSessionId) return { success: false };
+		const result = await commitPlay(userState.activeStreamSessionId);
 		return { success: result.success };
 	};
 
@@ -102,7 +90,7 @@
 				title: track.title,
 				artist: release.artist.name,
 				album: release.title,
-				artwork: [96, 128, 192, 256, 384, 512].map((size) => ({
+				artwork: IMAGE_WIDTHS.map((size) => ({
 					src: makeImageLink(release.artwork_ipfs_cid, size),
 					sizes: `${size}x${size}`,
 					type: 'image/png'
@@ -111,9 +99,9 @@
 		}
 	});
 
-	// Encrypted tracks: stream the HLS playlist from IPFS and fetch the key from the API
+	// Stream the encrypted HLS playlist from IPFS and fetch the key from the API
 	$effect(() => {
-		if (!audioElement || !songUrl || !userState.activeSongEncrypted) return;
+		if (!audioElement || !songUrl) return;
 		const element = audioElement;
 		const playSessionId = userState.activeStreamSessionId;
 		let hls: { destroy: () => void } | undefined;
@@ -193,7 +181,7 @@
 		<Logo />
 		<h3>Now playing...</h3>
 		<SpinningRecord
-			artworkUrl={makeImageLink(release.artwork_ipfs_cid, 512)}
+			artworkUrl={makeImageLink(release.artwork_ipfs_cid, 500)}
 			isPaused={userState.activeSongIsPaused}
 		/>
 	{/if}
@@ -232,7 +220,6 @@
 			</div>
 			<audio
 				bind:this={audioElement}
-				src={userState.activeSongEncrypted ? undefined : songUrl}
 				bind:paused={userState.activeSongIsPaused}
 				ontimeupdate={onTimeUpdate}
 				class:hidden={!fullPage}

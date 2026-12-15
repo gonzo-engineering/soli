@@ -50,7 +50,13 @@
 		<h2>{name}</h2>
 
 		{#if image_ipfs_cid}
-			<img class="artist-image" src={makeImageLink(image_ipfs_cid, 500)} alt={`Image of ${name}`} />
+			<img
+				class="artist-image"
+				src={makeImageLink(image_ipfs_cid, 500)}
+				alt={`Image of ${name}`}
+				crossorigin="anonymous"
+				decoding="async"
+			/>
 		{/if}
 
 		<div>{bio}</div>

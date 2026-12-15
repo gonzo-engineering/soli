@@ -20,7 +20,13 @@
 
 <div class="release-info">
 	<div class="artwork">
-		<img class="cover-artwork" src={makeImageLink(release.artwork_ipfs_cid, 150)} alt="" />
+		<img
+			class="cover-artwork"
+			src={makeImageLink(release.artwork_ipfs_cid, 200)}
+			alt=""
+			loading="lazy"
+			decoding="async"
+		/>
 	</div>
 	<div class="details">
 		<h3>{release.title}</h3>

@@ -57,6 +57,7 @@
 		name={release.title}
 		artist={release.artist.name}
 		imageSrc={makeImageLink(release.artwork_ipfs_cid, 500)}
+		loading="eager"
 	/>
 
 	{#if data.profileData && !isUpcoming}
