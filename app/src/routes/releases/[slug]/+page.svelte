@@ -93,7 +93,6 @@
 			artist: release.artist
 		}))}
 		userProfile={data.profileData}
-		userMixtapes={data.mixtapes}
 		releaseIsNotOutYet={new Date(release.release_date) > new Date()}
 	/>
 

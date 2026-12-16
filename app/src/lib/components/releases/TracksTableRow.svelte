@@ -1,29 +1,30 @@
 <script lang="ts">
-	import type { Listener, MixtapeHydrated, TrackHydrated } from '@soli/shared/types';
+	import type { Listener, TrackHydrated } from '@soli/shared/types';
 	import { ButtonWrapper, Icon, PopupWrapper } from '@soli/shared/components';
 	import { prettifyDuration } from '@soli/shared/utils';
 
 	import ReleaseTrackButton from './ReleaseTrackButton.svelte';
 	import TrackLikeButton from './TrackLikeButton.svelte';
-	import { addTrackToMixtape } from '$lib/remote-functions/mixtapes.remote';
+	import { addTrackToMixtape, getMyMixtapes } from '$lib/remote-functions/mixtapes.remote';
 
 	const {
 		i = undefined,
 		track,
 		showReleaseAndArtist = false,
 		userProfile,
-		mixtapes,
 		releaseIsNotOutYet = false
 	}: {
 		i?: number;
 		track: TrackHydrated;
 		showReleaseAndArtist: boolean;
 		userProfile: Listener;
-		mixtapes: MixtapeHydrated[];
 		releaseIsNotOutYet?: boolean;
 	} = $props();
 
 	let popupMenuOpen = $state(false);
+
+	// Only asked for once the options are opened, so listing tracks never costs a mixtapes request
+	const mixtapes = $derived(popupMenuOpen ? getMyMixtapes() : null);
 </script>
 
 <tr>
@@ -60,7 +61,7 @@
 					>Add to mixtape:
 					<select {...addTrackToMixtape.fields.mixtapeId.as('select')}>
 						<option value="" disabled selected>Select a mixtape</option>
-						{#each mixtapes as mixtape}
+						{#each mixtapes?.current ?? [] as mixtape}
 							<option value={mixtape.id}>{mixtape.name}</option>
 						{/each}
 					</select>

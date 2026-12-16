@@ -6,17 +6,20 @@ import { pinata } from '$lib/server/pinata';
 import { rejectOversizeImage } from '$lib/server/images';
 import { isUuid } from '@soli/shared/utils';
 import { rejectNonArtistMember, requireUser } from '$lib/server/auth';
+import { cachePublicResponse } from '$lib/server/cache';
 
 import type { Release } from '@soli/shared/types';
 import type { RequestHandler } from '@sveltejs/kit';
 
 export const GET: RequestHandler = async () => {
-	return handlePostgrestQuery<ReleaseHydrated[]>(
-		async () => await supabase.from(TABLES.releasesRich).select(),
-		{
-			errorMessage: 'Failed to fetch artist data',
-			transform: sortReleasesByDate
-		}
+	return cachePublicResponse(
+		await handlePostgrestQuery<ReleaseHydrated[]>(
+			async () => await supabase.from(TABLES.releasesRich).select(),
+			{
+				errorMessage: 'Failed to fetch artist data',
+				transform: sortReleasesByDate
+			}
+		)
 	);
 };
 
