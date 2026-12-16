@@ -1,11 +1,11 @@
 <script lang="ts">
 	import BreadcrumbLinks from '$lib/components/layout/BreadcrumbLinks.svelte';
-	import { makeCollection } from '$lib/remote-functions/collections.remote';
+	import { getMyCollections, makeCollection } from '$lib/remote-functions/collections.remote';
 	import type { CollectionHydrated } from '@soli/shared/types';
 
 	let { data } = $props();
 
-	const collections: CollectionHydrated[] = $derived(data.collections);
+	const collections: CollectionHydrated[] = $derived(await getMyCollections());
 </script>
 
 <svelte:head>

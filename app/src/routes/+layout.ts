@@ -1,4 +1,5 @@
 import { createBrowserClient, createServerClient, isBrowser } from '@supabase/ssr';
+import type { Session, User } from '@supabase/supabase-js';
 import type { LayoutLoad } from './$types';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$lib/global/config';
 
@@ -23,25 +24,24 @@ export const load: LayoutLoad = async ({ fetch, data, depends }) => {
 			});
 
 	/**
-	 * It's fine to use `getSession` here, because on the client, `getSession` is
-	 * safe, and on the server, it reads `session` from the `LayoutData`, which
-	 * safely checked the session using `safeGetSession`.
+	 * On the server, the session and user come from the root server layout, which has already
+	 * validated them with Supabase (see `safeGetSession`), so there is no need to ask again. In the
+	 * browser, the session is read from the cookies so that a sign-in or sign-out shows up here.
+	 * The user is only used to decide what to show; the server checks it again for anything private.
 	 */
-	const {
-		data: { session }
-	} = await supabase.auth.getSession();
+	let session: Session | null = data.session;
+	let user: User | null = data.user;
 
-	const {
-		data: { user }
-	} = await supabase.auth.getUser();
+	if (isBrowser()) {
+		session = (await supabase.auth.getSession()).data.session;
+		user = session?.user ?? null;
+	}
 
 	return {
 		supabase,
 		session,
 		user,
 		profileData: data.profileData,
-		collections: data.collections,
-		linkedArtists: data.linkedArtists,
-		mixtapes: data.mixtapes
+		linkedArtists: data.linkedArtists
 	};
 };

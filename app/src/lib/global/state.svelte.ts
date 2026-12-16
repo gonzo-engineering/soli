@@ -1,12 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import type {
-	ArtistHydrated,
-	CollectionHydrated,
-	Listener,
-	MixtapeHydrated,
-	Release,
-	Track
-} from '@soli/shared/types';
+import type { ArtistHydrated, Listener, MixtapeHydrated, Release, Track } from '@soli/shared/types';
 
 interface UserState {
 	activeSong: Track | null;
@@ -23,8 +16,6 @@ interface UserState {
 export interface UserData {
 	session: Session;
 	profileData: Listener;
-	collections: CollectionHydrated[];
-	mixtapes: MixtapeHydrated[];
 	linkedArtists: ArtistHydrated[];
 }
 

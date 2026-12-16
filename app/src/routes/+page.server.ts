@@ -2,14 +2,21 @@ import type { PageServerLoad } from './$types';
 import { createApi } from '$lib/utils/api';
 import { uniqueGenres, withReleases } from '$lib/utils/releases';
 
-export const load: PageServerLoad = async ({ locals, fetch }) => {
+// The same pick all day (UTC), so the home page doesn't change on every visit and can be cached.
+// The day number is hashed first so the pick doesn't just walk down the list.
+const artistOfTheDay = <T>(artists: T[]): T | undefined => {
+	let hash = Math.floor(Date.now() / 86_400_000);
+	hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
+	hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
+	hash ^= hash >>> 16;
+	return artists[(hash >>> 0) % (artists.length || 1)];
+};
+
+export const load: PageServerLoad = async ({ fetch }) => {
 	const api = createApi(fetch);
 
-	const userId = locals.user?.id;
-	// Who a listener follows is theirs alone, so it's read as them
-	const accessToken = locals.session?.access_token;
-	const [followedArtistIDs, allArtists, releases, labels] = await Promise.all([
-		userId && accessToken ? createApi(fetch, accessToken).user.following(userId) : ([] as string[]),
+	// Nothing here depends on who is looking, so the page is the same for everyone
+	const [allArtists, releases, labels] = await Promise.all([
 		api.artists(),
 		api.releases(),
 		api.labels()
@@ -17,14 +24,11 @@ export const load: PageServerLoad = async ({ locals, fetch }) => {
 
 	// Artists (only those with at least one release)
 	const artists = withReleases(allArtists, releases);
-	const followedArtists = artists.filter((artist) => followedArtistIDs.includes(artist.id));
-	const otherArtists = artists.filter((artist) => !followedArtistIDs.includes(artist.id));
-	const featuredArtist = otherArtists[Math.floor(Math.random() * otherArtists.length)];
+	const featuredArtist = artistOfTheDay(artists);
 
 	const artistsOrganised = {
 		featured: featuredArtist,
-		followed: followedArtists,
-		other: otherArtists.filter((artist) => artist.id !== featuredArtist?.id)
+		other: artists.filter((artist) => artist.id !== featuredArtist?.id)
 	};
 
 	// Releases

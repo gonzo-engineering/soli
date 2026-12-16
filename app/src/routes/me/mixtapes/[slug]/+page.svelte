@@ -66,12 +66,7 @@
 	>
 		<div class="play-full-mixtape-button">Play full mixtape</div>
 	</ButtonWrapper>
-	<TracksTable
-		{tracks}
-		userProfile={data.profileData}
-		userMixtapes={data.mixtapes}
-		showReleaseAndArtist
-	/>
+	<TracksTable {tracks} userProfile={data.profileData} showReleaseAndArtist />
 </div>
 
 <form {...deleteMixtape.for(id)}>

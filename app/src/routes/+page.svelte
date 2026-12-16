@@ -19,7 +19,6 @@
 			}[];
 			artists: {
 				featured: Artist;
-				followed: Artist[];
 				other: Artist[];
 			};
 			labels: LabelHydrated[];
@@ -66,24 +65,8 @@
 			<FeaturedArtistCard artist={data.artists.featured} />
 		</div>
 
-		{#if data.artists.followed.length > 0}
-			<div class="subsection">
-				<h3>Your followed artists</h3>
-				<GridWrapper>
-					{#each data.artists.followed as artist}
-						<CircleCard
-							name={artist.name}
-							image={artist.image_ipfs_cid ? makeImageLink(artist.image_ipfs_cid, 200) : undefined}
-							link={`/artists/${artist.id}`}
-						/>
-					{/each}
-				</GridWrapper>
-			</div>
-		{/if}
-
 		{#if data.artists.other.length > 0}
 			<div class="subsection">
-				{#if data.artists.followed.length > 0}<h3>More you might like</h3>{/if}
 				<GridWrapper>
 					{#each data.artists.other as artist}
 						<CircleCard

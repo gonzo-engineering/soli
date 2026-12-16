@@ -1,17 +1,15 @@
 <script lang="ts">
-	import type { Listener, MixtapeHydrated, TrackHydrated } from '@soli/shared/types';
+	import type { Listener, TrackHydrated } from '@soli/shared/types';
 	import TrackTableRow from './TracksTableRow.svelte';
 
 	const {
 		tracks,
 		userProfile,
-		userMixtapes,
 		showReleaseAndArtist = false,
 		releaseIsNotOutYet = false
 	}: {
 		tracks: TrackHydrated[];
 		userProfile: Listener;
-		userMixtapes: MixtapeHydrated[];
 		showReleaseAndArtist?: boolean;
 		releaseIsNotOutYet?: boolean;
 	} = $props();
@@ -42,7 +40,6 @@
 					{track}
 					{showReleaseAndArtist}
 					{userProfile}
-					mixtapes={userMixtapes}
 					{releaseIsNotOutYet}
 				/>
 			{/each}

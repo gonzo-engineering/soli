@@ -33,10 +33,5 @@
 <h2>My liked tracks</h2>
 
 {#if data.profileData}
-	<TracksTable
-		tracks={likedTracks}
-		showReleaseAndArtist={true}
-		userProfile={data.profileData}
-		userMixtapes={data.mixtapes}
-	/>
+	<TracksTable tracks={likedTracks} showReleaseAndArtist={true} userProfile={data.profileData} />
 {/if}
