@@ -41,8 +41,9 @@
 		}))
 	);
 
-	const upcomingReleasesEmpty = $derived(upcomingReleases.every(group => group.releases.length === 0))
-
+	const upcomingReleasesEmpty = $derived(
+		upcomingReleases.every((group) => group.releases.length === 0)
+	);
 </script>
 
 <svelte:head>
@@ -58,7 +59,10 @@
 
 <div class="content">
 	<section>
-		<a href="/artists"><h2>Artists</h2></a>
+		<div class="section-header">
+			<h2>Artists</h2>
+			<a href="/artists">See all</a>
+		</div>
 
 		<div class="subsection">
 			<h3>Spotlight</h3>
