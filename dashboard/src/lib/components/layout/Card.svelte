@@ -10,12 +10,7 @@
 
 <style>
 	:root {
-		--card-background: #f9f9f9;
-	}
-	@media (prefers-color-scheme: dark) {
-		:root {
-			--card-background: #313131;
-		}
+		--card-background: #313131;
 	}
 	.card {
 		color: var(--color-text);

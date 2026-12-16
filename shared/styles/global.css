@@ -3,11 +3,11 @@
 :root {
 	--font-size: 1.1rem;
 
-	--color-background: #f0f0f0;
-	--color-background-secondary: #e0e0e0;
-	--color-text: #333333;
-	--color-text-secondary: #545454;
-	--color-accent: #333333;
+	--color-background: #222222;
+	--color-background-secondary: #2a2a2a;
+	--color-text: #e0e0e0;
+	--color-text-secondary: #b0b0b0;
+	--color-accent: #e0e0e0;
 
 	--color-soli-yellow: rgb(255, 214, 90);
 
@@ -17,16 +17,6 @@
 @media (min-width: 800px) {
 	:root {
 		--font-size: 1.2rem;
-	}
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		--color-background: #222222;
-		--color-background-secondary: #2a2a2a;
-		--color-text: #e0e0e0;
-		--color-text-secondary: #b0b0b0;
-		--color-accent: #e0e0e0;
 	}
 }
 
