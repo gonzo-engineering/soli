@@ -13,6 +13,8 @@
 	onclick={() => onClickFunction()}
 	onkeydown={(e) => {
 		if (e.key === 'Enter' || e.key === ' ') {
+			// Stops Space scrolling the page
+			e.preventDefault();
 			onClickFunction();
 		}
 	}}
