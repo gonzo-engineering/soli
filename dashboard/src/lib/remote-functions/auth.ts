@@ -1,5 +1,4 @@
 import { getRequestEvent } from '$app/server';
-import type { User } from '@supabase/supabase-js';
 
 export const requireAuth = () => {
 	const { locals } = getRequestEvent();
@@ -8,5 +7,5 @@ export const requireAuth = () => {
 		throw new Error('User is not authenticated');
 	}
 
-	return locals.user as User;
+	return locals.user;
 };

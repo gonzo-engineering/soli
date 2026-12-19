@@ -1,5 +1,6 @@
 import { createBrowserClient, createServerClient, isBrowser } from '@supabase/ssr';
-import type { Session, User } from '@supabase/supabase-js';
+import type { Session } from '@supabase/supabase-js';
+import type { AuthUser } from '@soli/shared/auth';
 import type { LayoutLoad } from './$types';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$lib/global/config';
 
@@ -30,7 +31,7 @@ export const load: LayoutLoad = async ({ fetch, data, depends }) => {
 	 * The user is only used to decide what to show; the server checks it again for anything private.
 	 */
 	let session: Session | null = data.session;
-	let user: User | null = data.user;
+	let user: AuthUser | null = data.user;
 
 	if (isBrowser()) {
 		session = (await supabase.auth.getSession()).data.session;

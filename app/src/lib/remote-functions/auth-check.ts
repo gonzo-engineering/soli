@@ -1,7 +1,6 @@
 import { getRequestEvent } from '$app/server';
 import { REQUEST_HEADER_BOILERPLATE } from '$lib/global/config';
 import { createApi } from '$lib/utils/api';
-import type { User } from '@supabase/supabase-js';
 
 export const requireAuth = () => {
 	const { locals } = getRequestEvent();
@@ -10,7 +9,7 @@ export const requireAuth = () => {
 		throw new Error('User is not authenticated');
 	}
 
-	return locals.user as User;
+	return locals.user;
 };
 
 // The API identifies callers by their Supabase access token, never by anything in a request body.

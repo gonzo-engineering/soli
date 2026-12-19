@@ -2,6 +2,12 @@ import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from '$lib/global/confi
 import { createServerClient } from '@supabase/ssr';
 import { redirect, type Handle } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
+import { createJwksCache, verifyAccessToken } from '@soli/shared/auth';
+
+// Kept between requests, unlike the Supabase client, so checking a token needs no call to Supabase
+const getJwks = createJwksCache(`${PUBLIC_SUPABASE_URL}/auth/v1/.well-known/jwks.json`, {
+	apikey: PUBLIC_SUPABASE_ANON_KEY
+});
 
 export const supabase: Handle = async ({ event, resolve }) => {
 	event.locals.supabase = createServerClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, {
@@ -22,8 +28,10 @@ export const supabase: Handle = async ({ event, resolve }) => {
 
 	/**
 	 * Unlike `supabase.auth.getSession()`, which returns the session _without_
-	 * validating the JWT, this function also calls `getUser()` to validate the
-	 * JWT before returning the session.
+	 * validating the JWT, this function also verifies the JWT's signature (with
+	 * `getClaims()`) before returning the session. Tokens signed with an asymmetric
+	 * key are checked here against the public keys; older ones, signed with the
+	 * legacy secret, are still checked by asking Supabase.
 	 */
 	event.locals.safeGetSession = async () => {
 		const {
@@ -33,11 +41,12 @@ export const supabase: Handle = async ({ event, resolve }) => {
 			return { session: null, user: null };
 		}
 
-		const {
-			data: { user },
-			error
-		} = await event.locals.supabase.auth.getUser();
-		if (error) {
+		const user = await verifyAccessToken(
+			event.locals.supabase.auth,
+			session.access_token,
+			await getJwks()
+		);
+		if (!user) {
 			// JWT validation has failed
 			return { session: null, user: null };
 		}
