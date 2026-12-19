@@ -1,3 +1,4 @@
+import { verifyAccessToken, type AuthUser } from '@soli/shared/auth';
 import { TABLES } from '@soli/shared/config';
 import { isUuid } from '@soli/shared/utils';
 import { error } from '@sveltejs/kit';
@@ -5,16 +6,30 @@ import { supabase } from './supabase';
 
 /**
  * Identify the caller from their Supabase access token (`Authorization: Bearer <jwt>`).
- * Supabase validates the token, so identity can't be claimed in a request body.
+ * The token's signature is verified, so identity can't be claimed in a request body.
+ *
+ * Normally that is checked here against Supabase's public keys, with no call to Supabase (tokens
+ * signed with the legacy secret still go to Supabase to be checked). That means someone whose
+ * access was just revoked, or whose account was deleted, is still accepted until their token
+ * expires, about an hour. Routes that move money pass `fresh` to ask Supabase every time.
  */
-export const requireUser = async (request: Request) => {
+export const requireUser = async (
+	request: Request,
+	{ fresh = false }: { fresh?: boolean } = {}
+): Promise<AuthUser> => {
 	const header = request.headers.get('authorization');
 	const token = header?.startsWith('Bearer ') ? header.slice(7).trim() : '';
 	if (!token) error(401, 'Missing access token');
 
-	const { data, error: authError } = await supabase.auth.getUser(token);
-	if (authError || !data.user) error(401, 'Invalid access token');
-	return data.user;
+	if (fresh) {
+		const { data, error: authError } = await supabase.auth.getUser(token);
+		if (authError || !data.user) error(401, 'Invalid access token');
+		return { id: data.user.id, email: data.user.email };
+	}
+
+	const user = await verifyAccessToken(supabase.auth, token);
+	if (!user) error(401, 'Invalid access token');
+	return user;
 };
 
 export const userIsArtistMember = async (userId: string, artistId: string) => {

@@ -18,7 +18,8 @@ const maxPence = Math.round(TOP_UP_MAX_TOKENS * (1 + PLATFORM_FEE_PERCENTAGE));
 // comes from their token. Their balance is never sent: the webhook adds to whatever it is by
 // then.
 export const POST: RequestHandler = async ({ request }) => {
-	const user = await requireUser(request);
+	// Asks Supabase about the token every time (see requireUser), as this starts a payment
+	const user = await requireUser(request, { fresh: true });
 	const { topUpAmount } = await request.json().catch(() => ({}));
 
 	if (!Number.isInteger(topUpAmount) || topUpAmount < minPence || topUpAmount > maxPence) {
