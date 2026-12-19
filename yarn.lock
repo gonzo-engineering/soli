@@ -462,6 +462,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource-variable/yanone-kaffeesatz@npm:^5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource-variable/yanone-kaffeesatz@npm:5.3.1"
+  checksum: 10c0/5475b77410153caac7bf58d327af2ac36b327725714cb45ff7780281bb721e2db73a64e086b8546269ab3e057d43676d0bdd2899def2633f2638b5f82417b4fa
+  languageName: node
+  linkType: hard
+
 "@humanfs/core@npm:^0.19.2":
   version: 0.19.2
   resolution: "@humanfs/core@npm:0.19.2"
@@ -702,6 +709,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@soli/shared@workspace:shared"
   dependencies:
+    "@fontsource-variable/yanone-kaffeesatz": "npm:^5.3.1"
     svelte: "npm:^5.55.0"
   languageName: unknown
   linkType: soft
