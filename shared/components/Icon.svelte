@@ -7,17 +7,20 @@
 		key,
 		size = 22,
 		color = 'currentColor',
-		strokeMode = false,
+		filled = true,
+		outlined = false,
 		rotation = 0
 	}: {
 		key: IconKey;
 		size?: string | number;
 		color?: string;
-		strokeMode?: boolean;
+		filled?: boolean;
+		outlined?: boolean;
 		rotation?: number;
 	} = $props();
 
 	const iconData = icons[key];
+	const drawOutline = $derived(outlined || !filled);
 </script>
 
 <svg
@@ -25,9 +28,7 @@
 	height={size}
 	width={size}
 	viewBox={iconData.viewBox}
-	fill={strokeMode ? 'none' : color}
-	style={`display: inline-block; transform: rotate(${rotation}deg);`}
-	stroke-width={3}
+	style={`display: inline-block; overflow: visible; transform: rotate(${rotation}deg);`}
 	aria-label={key}
 	role="img"
 >
@@ -36,7 +37,8 @@
 			{d}
 			stroke-linecap="round"
 			stroke-linejoin="round"
-			stroke={strokeMode ? color : 'none'}
+			fill={filled ? color : 'none'}
+			stroke={drawOutline ? color : 'none'}
 			stroke-width={3}
 		/>
 	{/each}

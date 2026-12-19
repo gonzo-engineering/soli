@@ -35,7 +35,7 @@
 	<input {...likeForm.fields.trackId.as('hidden', trackID)} />
 	<input {...likeForm.fields.addOrRemove.as('hidden', isLiked ? 'remove' : 'add')} />
 	<button type="submit">
-		<Icon key="heart" strokeMode={!isLiked} />
+		<Icon key="heart" filled={isLiked} outlined />
 	</button>
 </form>
 

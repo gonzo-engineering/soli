@@ -67,7 +67,7 @@
 					key="search"
 					size={32}
 					color={searchIsOpen ? 'var(--color-background)' : 'var(--color-text)'}
-					strokeMode
+					filled={false}
 				/>
 			</ButtonWrapper>
 		</div>

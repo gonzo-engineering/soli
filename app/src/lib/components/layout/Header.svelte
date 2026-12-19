@@ -66,7 +66,7 @@
 	<div class="install-prompt">
 		Install Soli: tap the Share button, then “Add to Home Screen”
 		<ButtonWrapper label="Dismiss" onClickFunction={handleDismissIosHint}>
-			<Icon key="cross" size={16} strokeMode />
+			<Icon key="cross" size={16} filled={false} />
 		</ButtonWrapper>
 	</div>
 {/if}
@@ -81,9 +81,9 @@
 		onClickFunction={() => (menuIsOpen = !menuIsOpen)}
 	>
 		{#if menuIsOpen}
-			<Icon key="cross" size={30} strokeMode />
+			<Icon key="cross" size={30} filled={false} />
 		{:else}
-			<Icon key="menu" size={30} strokeMode />
+			<Icon key="menu" size={30} filled={false} />
 		{/if}
 	</ButtonWrapper>
 </header>

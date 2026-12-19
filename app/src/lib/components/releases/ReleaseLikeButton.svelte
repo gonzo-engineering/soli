@@ -35,7 +35,7 @@
 		aria-pressed={isLiked}
 		aria-label={isLiked ? 'Remove from my collection' : 'Add to my collection'}
 	>
-		<Icon key="heart" size={50} strokeMode={!isLiked} />
+		<Icon key="heart" size={50} filled={isLiked} outlined />
 	</button>
 </form>
 
