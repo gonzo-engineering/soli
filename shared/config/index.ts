@@ -7,6 +7,14 @@ export const DASHBOARD_LOCAL_PORT = 3001;
 export const API_DOMAIN = 'https://api.soli.network';
 export const API_LOCAL_PORT = 3002;
 
+// Soli keeps the platform fee on each top-up in its Stripe balance. The fee on a top-up is only
+// accounted for this many days after the top-up, long enough for a refund to show up first.
+export const TOPUP_FEE_HOLD_DAYS = 7;
+
+// An artist is paid once their unpaid earnings reach this much (in pence). Below it they carry over
+// to the next weekly run, so small amounts don't each cost a payout fee.
+export const MIN_PAYOUT_PENCE = 1000;
+
 export const STRIPE_API_VERSION = '2026-05-27.dahlia';
 
 export const PLATFORM_FEE_PERCENTAGE = 0.1;
@@ -45,6 +53,7 @@ export const TABLES = {
 	streams: 'streams',
 	earningsLedger: 'earnings_ledger',
 	payouts: 'payouts',
+	tokenTopups: 'token_topups',
 	betaUsers: 'beta-users',
 	likedTracks: 'liked_tracks',
 	likedReleases: 'liked_releases',

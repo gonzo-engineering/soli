@@ -1,4 +1,5 @@
 import { env } from '$env/dynamic/private';
+import { TABLES } from '@soli/shared/config';
 import { isUuid, tokensForPayment } from '@soli/shared/utils';
 import { stripe } from '$lib/server/stripe';
 import { supabase } from '$lib/server/supabase';
@@ -51,17 +52,35 @@ export const POST: RequestHandler = async ({ request }) => {
 		return Response.json({ error: 'Session has no valid user or amount' }, { status: 400 });
 	}
 
+	const paidPence = session.amount_total!;
+	const tokens = tokensForPayment(paidPence);
+
 	// Crediting is one database step that happens once per session, however often Stripe sends it
 	const { data, error } = await supabase.rpc('credit_token_topup', {
 		p_session_id: session.id,
 		p_user_id: userId,
-		p_tokens: tokensForPayment(session.amount_total!)
+		p_tokens: tokens
 	});
 
 	if (error) {
 		// Stripe retries on a 500, and the session id stops any retry crediting twice
 		console.error('Error crediting top-up for session', session.id, error);
 		return Response.json({ error: 'Error topping up balance' }, { status: 500 });
+	}
+
+	// What was paid, and so how much of it is Soli's fee: the listener pays more than the tokens
+	// they get. Payroll later adds these fees up. Only the first call fills them in, so a retry
+	// (or a second delivery of the same event) changes nothing.
+	const { error: feeError } = await supabase
+		.from(TABLES.tokenTopups)
+		.update({ amount_pence: paidPence, fee_pence: paidPence - tokens })
+		.eq('stripe_session_id', session.id)
+		.is('amount_pence', null);
+
+	if (feeError) {
+		// The tokens are already credited, and the session id stops a retry crediting twice
+		console.error('Error recording the fee for session', session.id, feeError);
+		return Response.json({ error: 'Error recording top-up fee' }, { status: 500 });
 	}
 
 	return Response.json({ received: true, alreadyCredited: data?.[0]?.already_credited ?? false });
