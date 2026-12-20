@@ -4,7 +4,8 @@
 	import { ButtonWrapper } from '@soli/shared/components';
 
 	import { dashboardState, type DashboardSectionId } from '$lib/state.svelte';
-	import { invalidate } from '$app/navigation';
+	import { invalidate, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { signOut } from '$lib/remote-functions/login.remote';
 
@@ -13,6 +14,20 @@
 	let { supabase, session, artists, labels } = $derived(data);
 
 	onMount(() => {
+		// Stripe sends artists back to `/?stripe=return&artist=<id>` (or `refresh`, if the setup link
+		// ran out) after setting up payouts: land them on that artist's Payouts section
+		const stripeOutcome = page.url.searchParams.get('stripe');
+		if (stripeOutcome === 'return' || stripeOutcome === 'refresh') {
+			const returningArtist = artists?.find((a) => a.id === page.url.searchParams.get('artist'));
+			if (returningArtist) {
+				dashboardState.activeArtist = returningArtist;
+				dashboardState.activeLabel = null;
+				dashboardState.activeSection = 'payouts';
+				dashboardState.stripeNotice = stripeOutcome;
+			}
+			replaceState(page.url.pathname, page.state);
+		}
+
 		const { data } = supabase.auth.onAuthStateChange((_, newSession) => {
 			if (newSession?.expires_at !== session?.expires_at) {
 				invalidate('supabase:auth');
@@ -39,7 +54,8 @@
 	const artistDashboardSections: { id: DashboardSectionId; name: string }[] = [
 		{ id: 'music', name: 'Music' },
 		{ id: 'profile', name: 'Profile' },
-		{ id: 'stats', name: 'Stats' }
+		{ id: 'stats', name: 'Stats' },
+		{ id: 'payouts', name: 'Payouts' }
 	];
 
 	const labelDashboardSections: { id: DashboardSectionId; name: string }[] = [

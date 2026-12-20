@@ -9,6 +9,7 @@ import type {
 	Release,
 	ReleaseHydrated,
 	StreamLog,
+	StripeConnectStatus,
 	Track,
 	TrackHydrated
 } from '../types';
@@ -107,6 +108,9 @@ export function createApiClient({
 		artistReleases: (artistId: string) => get<ReleaseHydrated[]>(`/artists/${artistId}/releases`),
 		artistTracks: (artistId: string) => get<Track[]>(`/artists/${artistId}/tracks`),
 		artistStreams: (artistId: string) => get<StreamLog[]>(`/artists/${artistId}/streams`),
+		// Needs the artist's own access token
+		artistStripeStatus: (artistId: string) =>
+			get<StripeConnectStatus>(`/artists/${artistId}/stripe`),
 
 		user: {
 			profile: (id: string) => get<Listener>(`/users/${id}`),
@@ -141,6 +145,11 @@ export function createApiClient({
 			send('PATCH', '/tracks', body),
 		deleteTrack: (id: string) => send('DELETE', `/tracks/${id}`),
 		updateArtist: (id: string, body: FormData) => send('PATCH', `/artists/${id}`, body),
+		// Each returns a one-time Stripe page to send the artist to
+		startStripeOnboarding: (artistId: string) =>
+			sendForJson<{ url: string }>('POST', `/artists/${artistId}/stripe/onboarding`),
+		openStripeDashboard: (artistId: string) =>
+			sendForJson<{ url: string }>('POST', `/artists/${artistId}/stripe/dashboard`),
 		updateLabel: (id: string, body: FormData) => send('PATCH', `/labels/${id}`, body)
 	};
 }

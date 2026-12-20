@@ -3,6 +3,7 @@
 	import { dashboardState } from '$lib/state.svelte';
 	import ProfileView from '$lib/components/views/profile/ProfileView.svelte';
 	import StatsView from '$lib/components/views/stats/StatsView.svelte';
+	import PayoutsView from '$lib/components/views/payouts/PayoutsView.svelte';
 	import MusicView from '$lib/components/views/music/MusicView.svelte';
 	import { getArtistReleases, getArtistTracks } from '$lib/remote-functions/artist.remote';
 	import { getArtistStreams } from '$lib/remote-functions/stats.remote';
@@ -47,6 +48,8 @@
 			<ProfileView {activeArtist} />
 		{:else if dashboardState.activeSection === 'stats'}
 			<StatsView streams={activeArtistStreams} />
+		{:else if dashboardState.activeSection === 'payouts'}
+			<PayoutsView {activeArtist} />
 		{/if}
 	{:else if dashboardState.activeLabel}
 		{#if dashboardState.activeSection === 'profile'}

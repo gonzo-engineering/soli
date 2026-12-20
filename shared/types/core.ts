@@ -75,3 +75,18 @@ export interface Label {
 	website_url?: string;
 	links?: string[];
 }
+
+// How far an artist has got with being paid through Stripe. The account id itself is never sent
+// to the browser.
+export type StripeConnectState =
+	| 'not_connected' // nothing usable on file: start setup
+	| 'incomplete' // setup started but Stripe still needs something from the artist
+	| 'pending' // everything sent; Stripe is checking it
+	| 'ready'; // payouts can be sent
+
+export interface StripeConnectStatus {
+	state: StripeConnectState;
+	// An account id is on file but it can't be paid (it was never connected to Soli, or it's
+	// gone). Starting setup replaces it.
+	unusableAccountOnFile?: boolean;
+}
