@@ -39,7 +39,7 @@
 <form onsubmit={handleSubmit}>
 	<TrackQueueEditor {queue} />
 
-	<button type="submit" disabled={queue.isUploading || queue.queueable.length === 0}>
+	<button type="submit" class="default-button" disabled={queue.isUploading || queue.queueable.length === 0}>
 		{#if queue.isUploading}
 			Uploading...
 		{:else if queue.queueable.length === 0}

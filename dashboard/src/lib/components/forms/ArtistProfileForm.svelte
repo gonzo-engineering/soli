@@ -98,7 +98,7 @@
 		{#each links as link, i}
 			<div class="link-row">
 				<span>{link}</span>
-				<button type="button" onclick={() => removeLink(i)} disabled={pending}>Remove</button>
+				<button type="button" class="default-button" onclick={() => removeLink(i)} disabled={pending}>Remove</button>
 			</div>
 		{/each}
 		<div class="link-add-row">
@@ -109,13 +109,13 @@
 				disabled={pending}
 				onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), addLink())}
 			/>
-			<button type="button" onclick={addLink} disabled={pending || !newLink.trim()}>
+			<button type="button" class="default-button" onclick={addLink} disabled={pending || !newLink.trim()}>
 				Add link
 			</button>
 		</div>
 	</div>
 
-	<button type="submit" disabled={pending || !!imageProblem}>
+	<button type="submit" class="default-button" disabled={pending || !!imageProblem}>
 		{pending ? 'Updating...' : 'Update profile'}
 	</button>
 </form>

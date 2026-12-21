@@ -40,7 +40,7 @@
 			Description
 			<input {...makeMixtape.fields.description.as('text')} />
 		</label>
-		<button type="submit">Create</button>
+		<button type="submit" class="default-button">Create</button>
 	</form>
 </section>
 
@@ -73,5 +73,8 @@
 	input,
 	button {
 		width: 100%;
+	}
+	button {
+		text-align: center;
 	}
 </style>

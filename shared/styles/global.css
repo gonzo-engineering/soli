@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Yanone+Kaffeesatz:wght@200..700&display=swap');
+@import '@fontsource-variable/yanone-kaffeesatz/wght.css';
 
 :root {
 	--font-size: 1.1rem;
@@ -21,7 +21,7 @@
 }
 
 * {
-	font-family: 'Yanone Kaffeesatz', sans-serif;
+	font-family: 'Yanone Kaffeesatz Variable', sans-serif;
 	font-weight: 300;
 	font-size: var(--font-size);
 }
@@ -111,4 +111,13 @@ textarea {
 button:hover {
 	cursor: pointer;
 	opacity: 0.8;
+}
+
+.default-button {
+	font-weight: 500;
+	background-color: var(--color-text);
+	color: var(--color-background);
+	width: fit-content;
+	border-radius: 0.5rem;
+	padding: 0.2rem 0.5rem;
 }

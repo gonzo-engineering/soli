@@ -19,6 +19,7 @@
 
 <button
 	type="button"
+	class="default-button"
 	aria-label={`Move ${label} up`}
 	onclick={() => onMove(-1)}
 	disabled={disabled || index === 0}
@@ -27,6 +28,7 @@
 </button>
 <button
 	type="button"
+	class="default-button"
 	aria-label={`Move ${label} down`}
 	onclick={() => onMove(1)}
 	disabled={disabled || index === count - 1}

@@ -108,7 +108,7 @@
 							isFollowing ? 'remove' : 'add'
 						)}
 					/>
-					<button type="submit">
+					<button type="submit" class="default-button">
 						{isFollowing ? 'Unfollow' : 'Follow'}
 					</button>
 				</form>

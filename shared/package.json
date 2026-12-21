@@ -15,5 +15,8 @@
 	},
 	"devDependencies": {
 		"svelte": "^5.55.0"
+	},
+	"dependencies": {
+		"@fontsource-variable/yanone-kaffeesatz": "^5.3.1"
 	}
 }

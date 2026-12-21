@@ -28,6 +28,33 @@ textarea,
 select {
 	font: inherit;
 }
+/*
+ * Strip everything a browser puts on a button, so it looks the same everywhere. Safari on iOS, for
+ * one, makes the text (and any icon drawn in currentColor) system blue. Whatever a button looks
+ * like is set by Soli's own styles.
+ */
+button {
+	-webkit-appearance: none;
+	appearance: none;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	padding: 0;
+	color: inherit;
+	text-align: inherit;
+	text-transform: none;
+	letter-spacing: inherit;
+	line-height: inherit;
+	touch-action: manipulation;
+}
+/* Anything tappable: no grey or blue flash on touch devices */
+button,
+[role='button'],
+a,
+label,
+summary {
+	-webkit-tap-highlight-color: transparent;
+}
 p,
 h1,
 h2,

@@ -172,7 +172,7 @@
 	<TrackQueueEditor {queue} library={availableTracks} numbered disabled={busy} />
 </section>
 
-<button type="submit" form="add-release-form" disabled={busy}>{buttonLabel}</button>
+<button type="submit" form="add-release-form" class="default-button" disabled={busy}>{buttonLabel}</button>
 
 <style>
 	.details.busy {

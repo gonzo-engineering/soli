@@ -105,7 +105,7 @@
 		{/if}
 	{/if}
 
-	<button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button>
+	<button type="submit" class="default-button" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button>
 </form>
 
 <style>
