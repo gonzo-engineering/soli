@@ -28,7 +28,8 @@
 		max-width: 400px;
 	}
 	.close-button {
-		padding: 0.5rem;
+		font-weight: 500;
+		padding: 0.2rem 1rem;
 		border-radius: 4px;
 		background-color: var(--color-text);
 		color: var(--color-background);

@@ -137,7 +137,7 @@
 				/>
 			</label>
 
-			<button type="submit" disabled={editPending || !!artworkProblem}>
+			<button type="submit" class="default-button" disabled={editPending || !!artworkProblem}>
 				{editPending ? 'Saving...' : 'Save changes'}
 			</button>
 		</form>
@@ -164,6 +164,7 @@
 						/>
 						<button
 							type="button"
+							class="default-button"
 							disabled={reordering || removingTrackId !== null}
 							onclick={() => handleRemove(track.id)}
 						>
@@ -203,7 +204,7 @@
 						disabled={addPending}
 					/>
 				</label>
-				<button type="submit" disabled={addPending}>
+				<button type="submit" class="default-button" disabled={addPending}>
 					{addPending ? 'Adding...' : 'Add track'}
 				</button>
 			</form>

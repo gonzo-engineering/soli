@@ -52,7 +52,7 @@
 					max={PAY_PER_STREAM_MAX}
 				/>
 			</label>
-			<button type="submit">Update settings</button>
+			<button type="submit" class="default-button">Update settings</button>
 			{#if updateUserSettings.result?.success}
 				<div style="color: lightgreen;">Settings updated successfully!</div>
 			{/if}
@@ -110,7 +110,7 @@
 					/> tokens
 				</label>
 				<p>{makeTopUpMessage(tokensTopUpAmount)}</p>
-				<button
+				<button class="default-button"
 					onclick={() =>
 						tokensCheckout({
 							topUpAmount: Math.round(tokensTopUpAmount * 1.1)
@@ -124,7 +124,7 @@
 
 	<hr />
 
-	<button
+	<button class="default-button"
 		onclick={() => {
 			signOut().then(() => {
 				location.reload();

@@ -36,7 +36,7 @@
 	{#if stage === 'enterEmail'}
 		<form {...sendCode}>
 			<input {...sendCode.fields.email.as('email')} />
-			<button type="submit">Send code</button>
+			<button type="submit" class="default-button">Send code</button>
 		</form>
 	{/if}
 
@@ -44,7 +44,7 @@
 		<form {...verifyCode}>
 			<input {...verifyCode.fields.email.as('hidden', sendCode.result.email)} />
 			<input {...verifyCode.fields.code.as('text')} />
-			<button type="submit">Verify code</button>
+			<button type="submit" class="default-button">Verify code</button>
 		</form>
 	{/if}
 </div>

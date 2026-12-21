@@ -112,3 +112,12 @@ button:hover {
 	cursor: pointer;
 	opacity: 0.8;
 }
+
+.default-button {
+	font-weight: 500;
+	background-color: var(--color-text);
+	color: var(--color-background);
+	width: fit-content;
+	border-radius: 0.5rem;
+	padding: 0.2rem 0.5rem;
+}
