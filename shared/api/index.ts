@@ -146,8 +146,8 @@ export function createApiClient({
 		deleteTrack: (id: string) => send('DELETE', `/tracks/${id}`),
 		updateArtist: (id: string, body: FormData) => send('PATCH', `/artists/${id}`, body),
 		// Each returns a one-time Stripe page to send the artist to
-		startStripeOnboarding: (artistId: string) =>
-			sendForJson<{ url: string }>('POST', `/artists/${artistId}/stripe/onboarding`),
+		startStripeOnboarding: (artistId: string, country?: string) =>
+			sendForJson<{ url: string }>('POST', `/artists/${artistId}/stripe/onboarding`, { country }),
 		openStripeDashboard: (artistId: string) =>
 			sendForJson<{ url: string }>('POST', `/artists/${artistId}/stripe/dashboard`),
 		updateLabel: (id: string, body: FormData) => send('PATCH', `/labels/${id}`, body)

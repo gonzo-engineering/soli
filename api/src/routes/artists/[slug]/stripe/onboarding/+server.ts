@@ -1,5 +1,6 @@
 import { rejectNonArtistMember, requireUser } from '$lib/server/auth';
 import { createOnboardingUrl } from '$lib/server/stripe-connect';
+import { DEFAULT_PAYOUT_COUNTRY, ENABLED_PAYOUT_COUNTRY_CODES } from '@soli/shared/config';
 import { isUuid } from '@soli/shared/utils';
 import type { RequestHandler } from '@sveltejs/kit';
 
@@ -11,5 +12,15 @@ export const POST: RequestHandler = async ({ request, params }) => {
 	const rejection = await rejectNonArtistMember(user.id, params.slug);
 	if (rejection) return rejection;
 
-	return Response.json({ url: await createOnboardingUrl(params.slug, user.email) });
+	// Where the artist is based. Only used when their Stripe account is first created.
+	const body = await request.json().catch(() => null);
+	const country = String(body?.country ?? DEFAULT_PAYOUT_COUNTRY).toUpperCase();
+	if (!ENABLED_PAYOUT_COUNTRY_CODES.includes(country)) {
+		return Response.json(
+			{ error: "Payouts aren't available in that country yet" },
+			{ status: 400 }
+		);
+	}
+
+	return Response.json({ url: await createOnboardingUrl(params.slug, user.email, country) });
 };

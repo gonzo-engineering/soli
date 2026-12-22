@@ -1,15 +1,10 @@
 import Stripe from 'stripe';
-import { DASHBOARD_DOMAIN, TABLES } from '@soli/shared/config';
+import { DASHBOARD_DOMAIN, DEFAULT_PAYOUT_COUNTRY, TABLES } from '@soli/shared/config';
 import type { StripeConnectStatus } from '@soli/shared/types';
 import { error } from '@sveltejs/kit';
 import { DASHBOARD_BASE } from './config';
 import { stripe, stripeIsLive } from './stripe';
 import { supabase } from './supabase';
-
-// Soli pays out in pounds from a UK platform, and Stripe only lets a platform transfer to
-// connected accounts in its own region (cross-border takes extra setup), so artists are onboarded
-// as UK accounts.
-const CONNECTED_ACCOUNT_COUNTRY = 'gb';
 
 // Where Stripe sends the artist back to. Fixed here and never read from the request, so the
 // onboarding link can't be used to land an artist on someone else's page.
@@ -97,7 +92,11 @@ export const getStripeConnectStatus = async (artistId: string): Promise<StripeCo
  * Creates their connected account on the first go, and replaces a stored id that can't be paid.
  * Never replaces one that works.
  */
-export const createOnboardingUrl = async (artistId: string, email?: string) => {
+export const createOnboardingUrl = async (
+	artistId: string,
+	email?: string,
+	country: string = DEFAULT_PAYOUT_COUNTRY
+) => {
 	const { name, accountId: stored } = await readStoredAccountId(artistId);
 
 	let accountId = stored;
@@ -111,7 +110,7 @@ export const createOnboardingUrl = async (artistId: string, email?: string) => {
 					contact_email: email,
 					display_name: name,
 					dashboard: 'express',
-					identity: { country: CONNECTED_ACCOUNT_COUNTRY },
+					identity: { country: country.toLowerCase() as Lowercase<typeof country> },
 					configuration: {
 						recipient: {
 							capabilities: {
@@ -120,13 +119,15 @@ export const createOnboardingUrl = async (artistId: string, email?: string) => {
 						}
 					},
 					defaults: {
-						currency: 'gbp',
+						// UK accounts are paid in pounds. For other countries Stripe picks the local
+						// currency, which is untested here until payouts abroad are switched on.
+						...(country === DEFAULT_PAYOUT_COUNTRY ? { currency: 'gbp' as const } : {}),
 						responsibilities: { fees_collector: 'application', losses_collector: 'application' }
 					},
 					metadata: { soli_artist_id: artistId }
 				},
 				// Two quick clicks make one account, not two
-				{ idempotencyKey: `soli-express-${artistId}-${stored ?? 'none'}` }
+				{ idempotencyKey: `soli-express-${artistId}-${country}-${stored ?? 'none'}` }
 			);
 		} catch (err) {
 			return stripeUnavailable('creating a connected account', err);

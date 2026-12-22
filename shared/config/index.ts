@@ -15,6 +15,50 @@ export const TOPUP_FEE_HOLD_DAYS = 7;
 // to the next weekly run, so small amounts don't each cost a payout fee.
 export const MIN_PAYOUT_PENCE = 1000;
 
+// Where an artist's Stripe account can be. Soli is a UK platform, and Stripe documents cross-border
+// transfers between the UK, the EEA, the US, Canada and Switzerland (free between the UK and the
+// EEA). Only the UK and the EEA are listed, so an artist outside them gets a clear answer.
+export const PAYOUT_COUNTRIES = [
+	{ code: 'GB', name: 'United Kingdom' },
+	{ code: 'AT', name: 'Austria' },
+	{ code: 'BE', name: 'Belgium' },
+	{ code: 'BG', name: 'Bulgaria' },
+	{ code: 'HR', name: 'Croatia' },
+	{ code: 'CY', name: 'Cyprus' },
+	{ code: 'CZ', name: 'Czechia' },
+	{ code: 'DK', name: 'Denmark' },
+	{ code: 'EE', name: 'Estonia' },
+	{ code: 'FI', name: 'Finland' },
+	{ code: 'FR', name: 'France' },
+	{ code: 'DE', name: 'Germany' },
+	{ code: 'GR', name: 'Greece' },
+	{ code: 'HU', name: 'Hungary' },
+	{ code: 'IS', name: 'Iceland' },
+	{ code: 'IE', name: 'Ireland' },
+	{ code: 'IT', name: 'Italy' },
+	{ code: 'LV', name: 'Latvia' },
+	{ code: 'LI', name: 'Liechtenstein' },
+	{ code: 'LT', name: 'Lithuania' },
+	{ code: 'LU', name: 'Luxembourg' },
+	{ code: 'MT', name: 'Malta' },
+	{ code: 'NL', name: 'Netherlands' },
+	{ code: 'NO', name: 'Norway' },
+	{ code: 'PL', name: 'Poland' },
+	{ code: 'PT', name: 'Portugal' },
+	{ code: 'RO', name: 'Romania' },
+	{ code: 'SK', name: 'Slovakia' },
+	{ code: 'SI', name: 'Slovenia' },
+	{ code: 'ES', name: 'Spain' },
+	{ code: 'SE', name: 'Sweden' }
+] as const;
+
+export const DEFAULT_PAYOUT_COUNTRY = 'GB';
+
+// The countries artists can actually choose today. The UK, plus the Netherlands as a trial while
+// Stripe confirms that Soli's connected accounts can be paid abroad: add codes from PAYOUT_COUNTRIES
+// here to open more up. The dashboard only shows a country picker once there is more than one.
+export const ENABLED_PAYOUT_COUNTRY_CODES: readonly string[] = ['GB', 'NL'];
+
 export const STRIPE_API_VERSION = '2026-05-27.dahlia';
 
 export const PLATFORM_FEE_PERCENTAGE = 0.1;
