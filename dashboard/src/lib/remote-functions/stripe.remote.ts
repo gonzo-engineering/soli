@@ -7,9 +7,12 @@ export const getStripeStatus = query(z.string(), async (artistId) => {
 });
 
 // Both give back a one-time Stripe address for the browser to go to
-export const startStripeOnboarding = command(z.string(), async (artistId) => {
-	return (await createAuthedApi().startStripeOnboarding(artistId)).url;
-});
+export const startStripeOnboarding = command(
+	z.object({ artistId: z.string(), country: z.string().optional() }),
+	async ({ artistId, country }) => {
+		return (await createAuthedApi().startStripeOnboarding(artistId, country)).url;
+	}
+);
 
 export const openStripeDashboard = command(z.string(), async (artistId) => {
 	return (await createAuthedApi().openStripeDashboard(artistId)).url;

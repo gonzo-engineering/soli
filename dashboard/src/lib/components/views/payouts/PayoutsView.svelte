@@ -2,7 +2,12 @@
 	import type { Artist } from '@soli/shared/types';
 	import { ButtonWrapper } from '@soli/shared/components';
 	import Card from '../../layout/Card.svelte';
-	import { MIN_PAYOUT_PENCE } from '@soli/shared/config';
+	import {
+		DEFAULT_PAYOUT_COUNTRY,
+		ENABLED_PAYOUT_COUNTRY_CODES,
+		MIN_PAYOUT_PENCE,
+		PAYOUT_COUNTRIES
+	} from '@soli/shared/config';
 	import { dashboardState } from '$lib/state.svelte';
 	import {
 		getStripeStatus,
@@ -15,16 +20,23 @@
 	const status = $derived(getStripeStatus(activeArtist.id));
 	const stage = $derived(status.current?.state);
 
+	// Only offered while there's more than one country to pick from, and only before the artist's
+	// Stripe account exists (after that, its country is fixed)
+	const countries = PAYOUT_COUNTRIES.filter(({ code }) =>
+		ENABLED_PAYOUT_COUNTRY_CODES.includes(code)
+	);
+	let country = $state<string>(DEFAULT_PAYOUT_COUNTRY);
+
 	let busy = $state(false);
 	let failure = $state('');
 
 	// Both actions hand back a one-time Stripe address, so the page is left for it
-	const goToStripe = async (getUrl: (artistId: string) => Promise<string>) => {
+	const goToStripe = async (getUrl: () => Promise<string>) => {
 		if (busy) return;
 		busy = true;
 		failure = '';
 		try {
-			window.location.href = await getUrl(activeArtist.id);
+			window.location.href = await getUrl();
 		} catch {
 			failure = 'Something went wrong talking to Stripe. Please try again in a moment.';
 			busy = false;
@@ -58,7 +70,7 @@
 		<div>You're set up. Earnings of {minimumPayout} or more are paid out every week.</div>
 		<ButtonWrapper
 			label="Open your Stripe dashboard"
-			onClickFunction={() => goToStripe(openStripeDashboard)}
+			onClickFunction={() => goToStripe(() => openStripeDashboard(activeArtist.id))}
 		>
 			<Card>{busy ? 'Opening…' : 'Open your Stripe dashboard'}</Card>
 		</ButtonWrapper>
@@ -81,9 +93,20 @@
 		{:else}
 			<div>Set up your payouts to start getting paid for your streams.</div>
 		{/if}
+		{#if stage === 'not_connected' && countries.length > 1}
+			<label>
+				Where is your bank account?
+				<select bind:value={country}>
+					{#each countries as { code, name } (code)}
+						<option value={code}>{name}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
 		<ButtonWrapper
 			label={stage === 'incomplete' ? 'Continue setup' : 'Set up payouts'}
-			onClickFunction={() => goToStripe(startStripeOnboarding)}
+			onClickFunction={() =>
+				goToStripe(() => startStripeOnboarding({ artistId: activeArtist.id, country }))}
 		>
 			<Card>
 				{busy ? 'Opening Stripe…' : stage === 'incomplete' ? 'Continue setup' : 'Set up payouts'}
