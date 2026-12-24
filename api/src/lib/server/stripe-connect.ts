@@ -40,7 +40,10 @@ const readStoredAccountId = async (artistId: string) => {
 	if (queryError || !data) error(404, 'Artist not found');
 	return {
 		name: data.name as string,
-		accountId: (data.stripe_account_id as string | null) ?? null
+		// Exactly what's in the column. A blank string (left by a hand edit) is not NULL, and the
+		// guarded save below has to match it as it is.
+		storedValue: (data.stripe_account_id as string | null) ?? null,
+		accountId: (data.stripe_account_id as string | null) || null
 	};
 };
 
@@ -97,7 +100,7 @@ export const createOnboardingUrl = async (
 	email?: string,
 	country: string = DEFAULT_PAYOUT_COUNTRY
 ) => {
-	const { name, accountId: stored } = await readStoredAccountId(artistId);
+	const { name, accountId: stored, storedValue } = await readStoredAccountId(artistId);
 
 	let accountId = stored;
 	if (accountId && !(await retrieveOurAccount(accountId))) accountId = null;
@@ -139,7 +142,9 @@ export const createOnboardingUrl = async (
 			.update({ stripe_account_id: created.id })
 			.eq('id', artistId);
 		const { data: updated, error: updateError } = await (
-			stored ? update.eq('stripe_account_id', stored) : update.is('stripe_account_id', null)
+			storedValue === null
+				? update.is('stripe_account_id', null)
+				: update.eq('stripe_account_id', storedValue)
 		).select('id');
 		if (updateError) {
 			console.error('Could not store the new Stripe account id', updateError);
