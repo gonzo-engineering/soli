@@ -19,7 +19,7 @@
 		rotation?: number;
 	} = $props();
 
-	const iconData = icons[key];
+	const iconData = $derived(icons[key]);
 	const drawOutline = $derived(outlined || !filled);
 </script>
 

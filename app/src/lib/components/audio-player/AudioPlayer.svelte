@@ -15,6 +15,7 @@
 	import Logo from '../layout/Logo.svelte';
 	import TrackLikeButton from '../releases/TrackLikeButton.svelte';
 	import { fade, slide } from 'svelte/transition';
+	import PlayerControls from './PlayerControls.svelte';
 	import SpinningRecord from './SpinningRecord.svelte';
 
 	let {
@@ -39,6 +40,8 @@
 	let paymentPopupVisible = $state(false);
 	let listenedSeconds = $state(0);
 	let lastTime = $state(0);
+	let currentTime = $state(0);
+	let duration = $state(0);
 
 	let artistIsLinkedToUser = $derived(
 		linkedArtists.some((linkedArtist) => linkedArtist.id === release.artist_id)
@@ -69,6 +72,50 @@
 		}
 	};
 
+	// The tracks played in order: a mixtape's, or else the release's
+	const siblingTracks = $derived(userState.activeMixtape?.tracks ?? release.tracks);
+	const currentIndex = $derived(siblingTracks.findIndex((sibling) => sibling.id === track.id));
+	const hasPrevious = $derived(currentIndex > 0);
+	const hasNext = $derived(currentIndex !== -1 && currentIndex < siblingTracks.length - 1);
+
+	// Starts the track before or after this one. False if there isn't one.
+	const playNeighbour = (offset: 1 | -1) => {
+		if (currentIndex === -1) return false;
+		const song = siblingTracks[currentIndex + offset];
+		if (!song) return false;
+		const mixtape = userState.activeMixtape;
+		const songRelease = mixtape ? mixtape.tracks[currentIndex + offset].release : release;
+		setActiveSong(song, songRelease, userBalance, userPayPerStream, mixtape ?? undefined);
+		return true;
+	};
+
+	const onEnded = () => {
+		if (!userState.autoPlay) return;
+		if (!playNeighbour(1)) userState.autoPlay = false;
+	};
+
+	const seekTo = (seconds: number) => {
+		if (audioElement) audioElement.currentTime = seconds;
+		currentTime = seconds;
+	};
+
+	const onNext = () => playNeighbour(1);
+	// Like most players: a few seconds in, "previous" goes back to the start of this track
+	const RESTART_AFTER_SECONDS = 3;
+	const onPrevious = () => {
+		if (currentTime > RESTART_AFTER_SECONDS || !hasPrevious) {
+			seekTo(0);
+		} else {
+			playNeighbour(-1);
+		}
+	};
+
+	const syncTime = () => {
+		if (!audioElement) return;
+		currentTime = audioElement.currentTime;
+		duration = audioElement.duration;
+	};
+
 	const showPaymentPopup = () => {
 		paymentPopupVisible = true;
 		setTimeout(() => {
@@ -83,6 +130,24 @@
 		const result = await commitPlay(userState.activeStreamSessionId);
 		return { success: result.success };
 	};
+
+	// Lets the lock screen and headphone buttons skip tracks too
+	$effect(() => {
+		if (!('mediaSession' in navigator)) return;
+		const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+			try {
+				navigator.mediaSession.setActionHandler(action, handler);
+			} catch {
+				// A browser that doesn't know this action
+			}
+		};
+		setHandler('previoustrack', hasPrevious ? onPrevious : null);
+		setHandler('nexttrack', hasNext ? onNext : null);
+		return () => {
+			setHandler('previoustrack', null);
+			setHandler('nexttrack', null);
+		};
+	});
 
 	$effect(() => {
 		if ('mediaSession' in navigator) {
@@ -161,6 +226,8 @@
 
 		listenedSeconds = 0;
 		lastTime = 0;
+		currentTime = 0;
+		duration = 0;
 		charged = false;
 
 		audioElement.removeEventListener('timeupdate', onTimeUpdate);
@@ -218,38 +285,30 @@
 					</ButtonWrapper>
 				{/if}
 			</div>
+			<!-- No native controls: PlayerControls draws them, so they look the same everywhere -->
 			<audio
 				bind:this={audioElement}
 				bind:paused={userState.activeSongIsPaused}
-				ontimeupdate={onTimeUpdate}
-				class:hidden={!fullPage}
-				onended={() => {
-					if (userState.autoPlay) {
-						const siblingTracks = userState.activeMixtape?.tracks || release.tracks;
-						const currentSongIndex = siblingTracks.findIndex(
-							(track) => track.id === userState.activeSong?.id
-						);
-						if (currentSongIndex !== -1 && currentSongIndex < siblingTracks.length - 1) {
-							const nextSong = siblingTracks[currentSongIndex + 1];
-							const nextSongRelease = userState.activeMixtape
-								? userState.activeMixtape!.tracks.find((track) => track.id === nextSong.id)!.release
-								: release;
-							setActiveSong(
-								nextSong,
-								nextSongRelease,
-								userBalance,
-								userPayPerStream,
-								userState.activeMixtape ? userState.activeMixtape : undefined
-							);
-						} else {
-							userState.autoPlay = false;
-						}
-					}
+				ontimeupdate={() => {
+					syncTime();
+					onTimeUpdate();
 				}}
-				controls
+				ondurationchange={syncTime}
+				onloadedmetadata={syncTime}
+				onended={onEnded}
 				autoplay
-				controlsList="nodownload noplaybackrate"
 			></audio>
+			<PlayerControls
+				paused={userState.activeSongIsPaused}
+				{currentTime}
+				{duration}
+				canGoPrevious={hasPrevious || currentTime > RESTART_AFTER_SECONDS}
+				canGoNext={hasNext}
+				onTogglePlay={() => (userState.activeSongIsPaused = !userState.activeSongIsPaused)}
+				{onPrevious}
+				{onNext}
+				onSeek={seekTo}
+			/>
 		</div>
 	</div>
 </div>
@@ -322,9 +381,6 @@
 		font-weight: bold;
 		white-space: nowrap;
 		z-index: 2000;
-	}
-	.hidden {
-		display: none;
 	}
 	@media (min-width: 600px) {
 		.audio-player {
