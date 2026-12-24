@@ -110,6 +110,30 @@
 		}
 	};
 
+	// Where on the track the listener gets charged, if they carry on listening: what is left of the
+	// 30 seconds, on from where they are. Skipping ahead moves it along, as skipped time doesn't
+	// count. Nowhere once charged, on the artist's own tracks, or if the track is too short.
+	const chargeMarkerSeconds = $derived.by(() => {
+		if (charged || artistIsLinkedToUser || !Number.isFinite(duration) || duration <= 0) return null;
+		const at = currentTime + (STREAM_THRESHOLD_SECONDS - listenedSeconds);
+		return at < duration ? at : null;
+	});
+	const chargeMarkerPercent = $derived(
+		chargeMarkerSeconds === null ? null : (chargeMarkerSeconds / duration) * 100
+	);
+
+	const progressPercent = $derived(
+		Number.isFinite(duration) && duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0
+	);
+
+	// Tapping the title area of the minimised player opens the full one. Links and buttons inside
+	// it (the artist, the heart) keep doing their own thing. The chevron is the keyboard route.
+	const expandFromTitle = (event: MouseEvent) => {
+		if (fullPage) return;
+		if ((event.target as HTMLElement).closest('a, button, form, [role="button"]')) return;
+		fullPage = true;
+	};
+
 	const syncTime = () => {
 		if (!audioElement) return;
 		currentTime = audioElement.currentTime;
@@ -242,8 +266,17 @@
 <div
 	class="audio-player"
 	class:full-page={fullPage}
+	class:mini={!fullPage}
 	transition:slide={{ duration: 300, axis: 'y' }}
 >
+	{#if !fullPage}
+		<div class="progress-line" aria-hidden="true">
+			<div class="progress-line-fill" style:width="{progressPercent}%"></div>
+			{#if chargeMarkerPercent !== null}
+				<div class="progress-line-tick" style:left="{chargeMarkerPercent}%"></div>
+			{/if}
+		</div>
+	{/if}
 	{#if fullPage}
 		<Logo />
 		<h3>Now playing...</h3>
@@ -266,23 +299,16 @@
 			</div>
 		{/if}
 		<div class="essentials">
-			<div class="now-playing-info">
-				<div>
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<div class="now-playing-info" onclick={expandFromTitle}>
+				<div class="track-text">
 					“{track.title}” by
 					<a href={`/artists/${release.artist_id}`} onclick={() => (fullPage = false)}
 						>{release.artist.name}</a
 					>
 				</div>
-				<TrackLikeButton trackID={track.id} />
-				{#if !fullPage}
-					<ButtonWrapper
-						label={fullPage ? 'Minimize player' : 'Expand player'}
-						onClickFunction={() => {
-							fullPage = !fullPage;
-						}}
-					>
-						<Icon key="chevron" size={36} rotation={180} />
-					</ButtonWrapper>
+				{#if fullPage}
+					<TrackLikeButton trackID={track.id} />
 				{/if}
 			</div>
 			<!-- No native controls: PlayerControls draws them, so they look the same everywhere -->
@@ -308,7 +334,14 @@
 				{onPrevious}
 				{onNext}
 				onSeek={seekTo}
+				variant={fullPage ? 'full' : 'compact'}
+				{chargeMarkerSeconds}
 			/>
+			{#if !fullPage}
+				<ButtonWrapper label="Expand player" onClickFunction={() => (fullPage = true)}>
+					<Icon key="chevron" size={36} rotation={180} />
+				</ButtonWrapper>
+			{/if}
 		</div>
 	</div>
 </div>
@@ -335,6 +368,62 @@
 	}
 	h3 {
 		margin: 0;
+	}
+
+	/* The minimised player: one line, with a thin progress line along its top edge */
+	.audio-player.mini {
+		position: relative;
+		padding: 0.75rem 2rem 0;
+	}
+	.mini .mobile-wrapper {
+		gap: 0;
+	}
+	.mini .essentials {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		width: 100%;
+	}
+	.mini .now-playing-info {
+		flex: 1 1 0;
+		min-width: 0;
+		/* justify-content: flex-start; */
+		text-align: left;
+		cursor: pointer;
+	}
+	.mini .now-playing-info :global(form) {
+		flex-shrink: 0;
+	}
+	.track-text {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.progress-line {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 2px;
+		background: color-mix(in srgb, var(--color-text) 20%, transparent);
+	}
+	.progress-line-tick {
+		position: absolute;
+		top: 0;
+		width: 2px;
+		height: 4px;
+		transform: translateX(-50%);
+		background: var(--color-text);
+		opacity: 0.7;
+		transition: opacity 0.25s linear;
+	}
+
+	.progress-line-fill {
+		height: 100%;
+		background: var(--color-text);
+		transition: width 0.25s linear;
 	}
 	.full-page {
 		top: 0;

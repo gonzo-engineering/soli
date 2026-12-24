@@ -10,7 +10,9 @@
 		onTogglePlay,
 		onPrevious,
 		onNext,
-		onSeek
+		onSeek,
+		variant = 'full',
+		chargeMarkerSeconds = null
 	}: {
 		paused: boolean;
 		currentTime: number;
@@ -21,6 +23,9 @@
 		onPrevious: () => void;
 		onNext: () => void;
 		onSeek: (seconds: number) => void;
+		variant?: 'full' | 'compact';
+		// Where on the track the listener gets charged, if they carry on listening. null: nowhere.
+		chargeMarkerSeconds?: number | null;
 	} = $props();
 
 	// While the listener drags the handle, the bar follows their finger but the audio only jumps
@@ -28,6 +33,11 @@
 	let scrubTime: number | null = $state(null);
 
 	const hasDuration = $derived(Number.isFinite(duration) && duration > 0);
+	const markerFraction = $derived(
+		hasDuration && chargeMarkerSeconds !== null && chargeMarkerSeconds < duration
+			? chargeMarkerSeconds / duration
+			: null
+	);
 	const shownTime = $derived(scrubTime ?? currentTime);
 	const percent = $derived(hasDuration ? Math.min(100, (shownTime / duration) * 100) : 0);
 
@@ -46,9 +56,11 @@
 	const cancel = () => (scrubTime = null);
 </script>
 
-<div class="player-controls">
+<div class="player-controls" class:compact={variant === 'compact'}>
 	<div class="buttons">
-		{#if canGoPrevious}
+		{#if variant === 'compact'}
+			<!-- no skip buttons here -->
+		{:else if canGoPrevious}
 			<ButtonWrapper label="Previous track" onClickFunction={onPrevious}>
 				<Icon key="skipPrevious" size={28} />
 			</ButtonWrapper>
@@ -56,9 +68,11 @@
 			<span class="unavailable" aria-hidden="true"><Icon key="skipPrevious" size={28} /></span>
 		{/if}
 		<ButtonWrapper label={paused ? 'Play' : 'Pause'} onClickFunction={onTogglePlay}>
-			<Icon key={paused ? 'play' : 'pause'} size={44} />
+			<Icon key={paused ? 'play' : 'pause'} size={variant === 'compact' ? 36 : 44} />
 		</ButtonWrapper>
-		{#if canGoNext}
+		{#if variant === 'compact'}
+			<!-- no skip buttons here -->
+		{:else if canGoNext}
 			<ButtonWrapper label="Next track" onClickFunction={onNext}>
 				<Icon key="skipNext" size={28} />
 			</ButtonWrapper>
@@ -67,26 +81,37 @@
 		{/if}
 	</div>
 
-	<div class="progress">
-		<span class="time">{formatTime(shownTime)}</span>
-		<input
-			class="scrubber"
-			type="range"
-			min="0"
-			max={hasDuration ? duration : 0}
-			step="any"
-			value={shownTime}
-			disabled={!hasDuration}
-			aria-label="Seek"
-			aria-valuetext="{formatTime(shownTime)} of {formatTime(duration)}"
-			style:--progress="{percent}%"
-			oninput={preview}
-			onchange={commit}
-			onblur={cancel}
-			onpointercancel={cancel}
-		/>
-		<span class="time">{formatTime(duration)}</span>
-	</div>
+	{#if variant === 'full'}
+		<div class="progress">
+			<span class="time">{formatTime(shownTime)}</span>
+			<div class="scrubber-wrap">
+				<input
+					class="scrubber"
+					type="range"
+					min="0"
+					max={hasDuration ? duration : 0}
+					step="any"
+					value={shownTime}
+					disabled={!hasDuration}
+					aria-label="Seek"
+					aria-valuetext="{formatTime(shownTime)} of {formatTime(duration)}"
+					style:--progress="{percent}%"
+					oninput={preview}
+					onchange={commit}
+					onblur={cancel}
+					onpointercancel={cancel}
+				/>
+				{#if markerFraction !== null}
+					<span
+						class="charge-tick"
+						aria-hidden="true"
+						style:left="calc(8px + (100% - 16px) * {markerFraction})"
+					></span>
+				{/if}
+			</div>
+			<span class="time">{formatTime(duration)}</span>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -94,9 +119,12 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 0.25rem;
+		gap: 0.5rem;
 		width: 100%;
 		max-width: 28rem;
+	}
+	.player-controls.compact {
+		width: auto;
 	}
 	.buttons {
 		display: flex;
@@ -122,12 +150,30 @@
 
 	/* Drawn by hand so the bar looks the same on every platform. The input is tall so the whole
 	   strip is easy to grab with a thumb. */
+	.scrubber-wrap {
+		position: relative;
+		display: flex;
+		align-items: center;
+		flex: 1;
+		min-width: 0;
+	}
+	/* A small tick where the listener gets charged */
+	.charge-tick {
+		position: absolute;
+		top: 50%;
+		width: 2px;
+		height: 12px;
+		transform: translate(-50%, -50%);
+		border-radius: 1px;
+		background: var(--color-text);
+		opacity: 0.7;
+		pointer-events: none;
+	}
 	.scrubber {
 		--track-empty: color-mix(in srgb, var(--color-text) 25%, transparent);
 		-webkit-appearance: none;
 		appearance: none;
-		flex: 1;
-		min-width: 0;
+		width: 100%;
 		height: 1.75rem;
 		margin: 0;
 		background: transparent;
