@@ -18,41 +18,53 @@
 	} = $props();
 </script>
 
-{#if userProfile && !releaseIsNotOutYet}
-	<ButtonWrapper
-		label={track.id === userState.activeSong?.id && !userState.activeSongIsPaused
-			? 'Pause'
-			: 'Play'}
-		onClickFunction={() => {
-			if (track.id == userState.activeSong?.id) {
-				userState.activeSongIsPaused = !userState.activeSongIsPaused;
-			} else {
-				setActiveSong(track, release, userProfile.tokens_balance, userProfile.pay_per_stream);
-				userState.autoPlay = false;
-			}
-		}}
-	>
-		{#if track.id === userState.activeSong?.id && !userState.activeSongIsPaused}
-			<Icon key="pause" size={26} circled />
-		{:else}
+<span class="track-play">
+	{#if userProfile && !releaseIsNotOutYet}
+		<ButtonWrapper
+			label={track.id === userState.activeSong?.id && !userState.activeSongIsPaused
+				? 'Pause'
+				: 'Play'}
+			onClickFunction={() => {
+				if (track.id == userState.activeSong?.id) {
+					userState.activeSongIsPaused = !userState.activeSongIsPaused;
+				} else {
+					setActiveSong(track, release, userProfile.tokens_balance, userProfile.pay_per_stream);
+					userState.autoPlay = false;
+				}
+			}}
+		>
+			{#if track.id === userState.activeSong?.id && !userState.activeSongIsPaused}
+				<Icon key="pause" size={26} circled />
+			{:else}
+				<Icon key="play" size={26} circled />
+			{/if}
+		</ButtonWrapper>
+	{:else}
+		<button
+			class="play-button"
+			onclick={() =>
+				alert(
+					!userProfile
+						? 'You must be logged in to listen to music.'
+						: 'This release is not out yet. Be patient!'
+				)}
+		>
 			<Icon key="play" size={26} circled />
-		{/if}
-	</ButtonWrapper>
-{:else}
-	<button
-		class="play-button"
-		onclick={() =>
-			alert(
-				!userProfile
-					? 'You must be logged in to listen to music.'
-					: 'This release is not out yet. Be patient!'
-			)}
-	>
-		<Icon key="play" size={26} circled />
-	</button>
-{/if}
+		</button>
+	{/if}
+</span>
 
 <style>
+	.track-play {
+		display: flex;
+	}
+	/* The icon's size is an attribute, so wider screens override it here */
+	@media (min-width: 900px) {
+		.track-play :global(svg) {
+			width: 34px;
+			height: 34px;
+		}
+	}
 	button {
 		background: none;
 		border: none;

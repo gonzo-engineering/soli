@@ -169,8 +169,8 @@
 	</div>
 
 	{#if data.artist.label}
-		<hr />
-		<div>
+		<div class="artist-label">
+			<hr />
 			<h3>Label</h3>
 			<CircleCard
 				name={data.artist.label.name}
@@ -188,8 +188,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 1.5rem;
-		max-width: 1100px;
-		margin: 0 auto;
 		@media (min-width: 600px) {
 			display: grid;
 			grid-template-columns: 1fr 2fr;
@@ -213,7 +211,7 @@
 		opacity: 0.3;
 	}
 	@media (min-width: 600px) {
-		h3 {
+		.artist-music h3 {
 			display: none;
 		}
 		.hide-on-larger-screens {
@@ -229,6 +227,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
+	}
+	/* Sits on its own row beneath both columns */
+	.artist-label {
+		grid-column: 1 / -1;
 	}
 
 	.artist-links {

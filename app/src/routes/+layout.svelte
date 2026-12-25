@@ -111,7 +111,8 @@
 	}
 	main {
 		flex: 1;
-		margin: 2rem 1rem;
+		width: min(100% - 2rem, 1300px);
+		margin: 0 auto;
 	}
 	.menu {
 		position: absolute;
