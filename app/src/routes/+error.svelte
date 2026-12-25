@@ -16,5 +16,8 @@
 	.error-message-container {
 		text-align: center;
 		margin: 30vh 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
 	}
 </style>
