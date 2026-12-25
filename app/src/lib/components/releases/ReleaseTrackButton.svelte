@@ -33,14 +33,22 @@
 		}}
 	>
 		{#if track.id === userState.activeSong?.id && !userState.activeSongIsPaused}
-			<Icon key="pause" size={26} />
+			<Icon key="pause" size={26} circled />
 		{:else}
-			<Icon key="play" size={26} />
+			<Icon key="play" size={26} circled />
 		{/if}
 	</ButtonWrapper>
 {:else}
-	<button class="play-button" onclick={() => alert(!userProfile ? 'You must be logged in to listen to music.' : 'This release is not out yet. Be patient!')}>
-		<Icon key="play" size={26} />
+	<button
+		class="play-button"
+		onclick={() =>
+			alert(
+				!userProfile
+					? 'You must be logged in to listen to music.'
+					: 'This release is not out yet. Be patient!'
+			)}
+	>
+		<Icon key="play" size={26} circled />
 	</button>
 {/if}
 

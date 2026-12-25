@@ -14,6 +14,7 @@
 	import { setActiveSong, stopPlayback } from '$lib/utils/audio-playback';
 	import Logo from '../layout/Logo.svelte';
 	import TrackLikeButton from '../releases/TrackLikeButton.svelte';
+	import { tick } from 'svelte';
 	import { fade, slide } from 'svelte/transition';
 	import PlayerControls from './PlayerControls.svelte';
 	import SpinningRecord from './SpinningRecord.svelte';
@@ -34,7 +35,7 @@
 		linkedArtists: ArtistHydrated[];
 	} = $props();
 
-	let fullPage = $state(false);
+	let fullPage = $state(true);
 	let audioElement: HTMLAudioElement | null = $state(null);
 	let charged = $state(false);
 	let paymentPopupVisible = $state(false);
@@ -126,12 +127,20 @@
 		Number.isFinite(duration) && duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0
 	);
 
-	// Tapping the title area of the minimised player opens the full one. Links and buttons inside
-	// it (the artist, the heart) keep doing their own thing. The chevron is the keyboard route.
-	const expandFromTitle = (event: MouseEvent) => {
-		if (fullPage) return;
-		if ((event.target as HTMLElement).closest('a, button, form, [role="button"]')) return;
-		fullPage = true;
+	const setExpanded = (expanded: boolean) => {
+		if (expanded === fullPage) return;
+		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!('startViewTransition' in document) || reduceMotion) {
+			fullPage = expanded;
+			return;
+		}
+		const transition = document.startViewTransition(async () => {
+			fullPage = expanded;
+			await tick();
+		});
+		// If the browser skips the animation (say, two elements ended up with the same name), the
+		// player has still changed; this just says why in the console
+		transition.ready.catch((reason) => console.warn('Player animation skipped:', reason));
 	};
 
 	const syncTime = () => {
@@ -283,35 +292,53 @@
 		<SpinningRecord
 			artworkUrl={makeImageLink(release.artwork_ipfs_cid, 500)}
 			isPaused={userState.activeSongIsPaused}
+			transitionName="player-record"
 		/>
 	{/if}
 	<div class="mobile-wrapper" class:reverse-column={fullPage}>
 		{#if fullPage}
-			<div class="hidden-on-desktop">
-				<ButtonWrapper
-					label={fullPage ? 'Minimize player' : 'Expand player'}
-					onClickFunction={() => {
-						fullPage = !fullPage;
-					}}
-				>
-					<Icon key="chevron" size={36} />
-				</ButtonWrapper>
-			</div>
+			<ButtonWrapper label="Minimize player" onClickFunction={() => setExpanded(false)}>
+				<Icon key="chevron" size={36} />
+			</ButtonWrapper>
 		{/if}
 		<div class="essentials">
-			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-			<div class="now-playing-info" onclick={expandFromTitle}>
-				<div class="track-text">
-					“{track.title}” by
-					<a href={`/artists/${release.artist_id}`} onclick={() => (fullPage = false)}
-						>{release.artist.name}</a
-					>
-				</div>
-				{#if fullPage}
+			{#if fullPage}
+				<div class="now-playing-info">
+					<div class="track-text">
+						“{track.title}” by
+						<a href={`/artists/${release.artist_id}`} onclick={() => (fullPage = false)}
+							>{release.artist.name}</a
+						>
+					</div>
 					<TrackLikeButton trackID={track.id} />
-				{/if}
-			</div>
-			<!-- No native controls: PlayerControls draws them, so they look the same everywhere -->
+				</div>
+			{:else}
+				<div class="mini-info">
+					<ButtonWrapper label="Expand player" onClickFunction={() => setExpanded(true)}>
+						<div class="now-playing-info">
+							<div class="track-text">
+								“{track.title}” by {release.artist.name}
+							</div>
+						</div>
+					</ButtonWrapper>
+				</div>
+				<ButtonWrapper
+					label={userState.activeSongIsPaused ? 'Play' : 'Pause'}
+					onClickFunction={() => (userState.activeSongIsPaused = !userState.activeSongIsPaused)}
+				>
+					<div class="thumb">
+						<img
+							class="thumbnail"
+							src={makeImageLink(release.artwork_ipfs_cid, 200)}
+							alt=""
+							style:view-transition-name="player-record"
+						/>
+						<span class="thumb-icon">
+							<Icon key={userState.activeSongIsPaused ? 'play' : 'pause'} size={20} color="#fff" />
+						</span>
+					</div>
+				</ButtonWrapper>
+			{/if}
 			<audio
 				bind:this={audioElement}
 				bind:paused={userState.activeSongIsPaused}
@@ -324,23 +351,19 @@
 				onended={onEnded}
 				autoplay
 			></audio>
-			<PlayerControls
-				paused={userState.activeSongIsPaused}
-				{currentTime}
-				{duration}
-				canGoPrevious={hasPrevious || currentTime > RESTART_AFTER_SECONDS}
-				canGoNext={hasNext}
-				onTogglePlay={() => (userState.activeSongIsPaused = !userState.activeSongIsPaused)}
-				{onPrevious}
-				{onNext}
-				onSeek={seekTo}
-				variant={fullPage ? 'full' : 'compact'}
-				{chargeMarkerSeconds}
-			/>
-			{#if !fullPage}
-				<ButtonWrapper label="Expand player" onClickFunction={() => (fullPage = true)}>
-					<Icon key="chevron" size={36} rotation={180} />
-				</ButtonWrapper>
+			{#if fullPage}
+				<PlayerControls
+					paused={userState.activeSongIsPaused}
+					{currentTime}
+					{duration}
+					canGoPrevious={hasPrevious || currentTime > RESTART_AFTER_SECONDS}
+					canGoNext={hasNext}
+					onTogglePlay={() => (userState.activeSongIsPaused = !userState.activeSongIsPaused)}
+					{onPrevious}
+					{onNext}
+					onSeek={seekTo}
+					{chargeMarkerSeconds}
+				/>
 			{/if}
 		</div>
 	</div>
@@ -381,25 +404,48 @@
 	.mini .essentials {
 		flex-direction: row;
 		align-items: center;
-		justify-content: space-between;
+		/* justify-content: space-between; */
 		gap: 0.75rem;
 		width: 100%;
 	}
 	.mini .now-playing-info {
-		flex: 1 1 0;
+		flex: 1;
 		min-width: 0;
-		/* justify-content: flex-start; */
+		justify-content: flex-start;
 		text-align: left;
-		cursor: pointer;
 	}
-	.mini .now-playing-info :global(form) {
-		flex-shrink: 0;
-	}
-	.track-text {
+	.mini .track-text {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.track-text {
+		view-transition-name: player-title;
+	}
+	.thumb {
+		position: relative;
+		flex-shrink: 0;
+		width: 44px;
+		height: 44px;
+	}
+	.thumbnail {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+	/* A dimmed disc over the artwork, with the symbol for what tapping it does */
+	.thumb-icon {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 50%;
+		background: rgb(0 0 0 / 0.35);
+		pointer-events: none;
 	}
 	.progress-line {
 		position: absolute;
@@ -481,9 +527,6 @@
 			text-align: center;
 			justify-content: space-evenly;
 			gap: 2rem;
-		}
-		.hidden-on-desktop {
-			display: none;
 		}
 	}
 </style>

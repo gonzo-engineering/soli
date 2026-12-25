@@ -11,7 +11,6 @@
 		onPrevious,
 		onNext,
 		onSeek,
-		variant = 'full',
 		chargeMarkerSeconds = null
 	}: {
 		paused: boolean;
@@ -23,7 +22,6 @@
 		onPrevious: () => void;
 		onNext: () => void;
 		onSeek: (seconds: number) => void;
-		variant?: 'full' | 'compact';
 		// Where on the track the listener gets charged, if they carry on listening. null: nowhere.
 		chargeMarkerSeconds?: number | null;
 	} = $props();
@@ -56,11 +54,9 @@
 	const cancel = () => (scrubTime = null);
 </script>
 
-<div class="player-controls" class:compact={variant === 'compact'}>
+<div class="player-controls">
 	<div class="buttons">
-		{#if variant === 'compact'}
-			<!-- no skip buttons here -->
-		{:else if canGoPrevious}
+		{#if canGoPrevious}
 			<ButtonWrapper label="Previous track" onClickFunction={onPrevious}>
 				<Icon key="skipPrevious" size={28} />
 			</ButtonWrapper>
@@ -68,11 +64,9 @@
 			<span class="unavailable" aria-hidden="true"><Icon key="skipPrevious" size={28} /></span>
 		{/if}
 		<ButtonWrapper label={paused ? 'Play' : 'Pause'} onClickFunction={onTogglePlay}>
-			<Icon key={paused ? 'play' : 'pause'} size={variant === 'compact' ? 36 : 44} />
+			<Icon key={paused ? 'play' : 'pause'} size={44} circled />
 		</ButtonWrapper>
-		{#if variant === 'compact'}
-			<!-- no skip buttons here -->
-		{:else if canGoNext}
+		{#if canGoNext}
 			<ButtonWrapper label="Next track" onClickFunction={onNext}>
 				<Icon key="skipNext" size={28} />
 			</ButtonWrapper>
@@ -81,37 +75,35 @@
 		{/if}
 	</div>
 
-	{#if variant === 'full'}
-		<div class="progress">
-			<span class="time">{formatTime(shownTime)}</span>
-			<div class="scrubber-wrap">
-				<input
-					class="scrubber"
-					type="range"
-					min="0"
-					max={hasDuration ? duration : 0}
-					step="any"
-					value={shownTime}
-					disabled={!hasDuration}
-					aria-label="Seek"
-					aria-valuetext="{formatTime(shownTime)} of {formatTime(duration)}"
-					style:--progress="{percent}%"
-					oninput={preview}
-					onchange={commit}
-					onblur={cancel}
-					onpointercancel={cancel}
-				/>
-				{#if markerFraction !== null}
-					<span
-						class="charge-tick"
-						aria-hidden="true"
-						style:left="calc(8px + (100% - 16px) * {markerFraction})"
-					></span>
-				{/if}
-			</div>
-			<span class="time">{formatTime(duration)}</span>
+	<div class="progress">
+		<span class="time">{formatTime(shownTime)}</span>
+		<div class="scrubber-wrap">
+			<input
+				class="scrubber"
+				type="range"
+				min="0"
+				max={hasDuration ? duration : 0}
+				step="any"
+				value={shownTime}
+				disabled={!hasDuration}
+				aria-label="Seek"
+				aria-valuetext="{formatTime(shownTime)} of {formatTime(duration)}"
+				style:--progress="{percent}%"
+				oninput={preview}
+				onchange={commit}
+				onblur={cancel}
+				onpointercancel={cancel}
+			/>
+			{#if markerFraction !== null}
+				<span
+					class="charge-tick"
+					aria-hidden="true"
+					style:left="calc(8px + (100% - 16px) * {markerFraction})"
+				></span>
+			{/if}
 		</div>
-	{/if}
+		<span class="time">{formatTime(duration)}</span>
+	</div>
 </div>
 
 <style>
@@ -122,9 +114,6 @@
 		gap: 0.5rem;
 		width: 100%;
 		max-width: 28rem;
-	}
-	.player-controls.compact {
-		width: auto;
 	}
 	.buttons {
 		display: flex;
