@@ -1,9 +1,57 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+
 	let {
 		artworkUrl,
 		isPaused,
 		transitionName
 	}: { artworkUrl: string; isPaused: boolean; transitionName?: string } = $props();
+
+	// A CSS animation can only pause dead, so the rotation is driven from here: the record's speed
+	// eases towards its target each frame, which gives it the slow wind-down (and a short run-up).
+	const FULL_SPEED = 120; // degrees per second, one turn every 3s
+	const WIND_DOWN_SECONDS = 0.45; // time for the speed to fall by roughly two thirds
+	const RUN_UP_SECONDS = 0.25;
+	const STOPPED_BELOW = 4; // degrees per second: too slow to see, so it stops there (about 1.5s in)
+
+	let spinElement: SVGGElement | undefined;
+	let angle = 0;
+	// Only the starting state: after this the loop owns it
+	let speed = untrack(() => (isPaused ? 0 : FULL_SPEED));
+	let frame = 0;
+	let lastTimestamp = 0;
+
+	function tick(timestamp: number) {
+		// Capped, so a backgrounded tab doesn't make the record lurch when it comes back
+		const seconds = Math.min((timestamp - (lastTimestamp || timestamp)) / 1000, 0.05);
+		lastTimestamp = timestamp;
+
+		const target = isPaused ? 0 : FULL_SPEED;
+		const easing = isPaused ? WIND_DOWN_SECONDS : RUN_UP_SECONDS;
+		speed = target + (speed - target) * Math.exp(-seconds / easing);
+
+		if (isPaused && speed < STOPPED_BELOW) {
+			speed = 0;
+			frame = 0;
+			return;
+		}
+
+		angle = (angle + speed * seconds) % 360;
+		if (spinElement) spinElement.style.transform = `rotate(${angle}deg)`;
+		frame = requestAnimationFrame(tick);
+	}
+
+	// Starts the loop whenever the record needs to move; the loop ends itself once it has stopped
+	$effect(() => {
+		// Read so the effect re-runs when playback is paused or resumed
+		void isPaused;
+		if (!frame && (!isPaused || speed > 0)) {
+			lastTimestamp = 0;
+			frame = requestAnimationFrame(tick);
+		}
+	});
+
+	$effect(() => () => cancelAnimationFrame(frame));
 </script>
 
 <div class="record-container" class:paused={isPaused} style:view-transition-name={transitionName}>
@@ -14,7 +62,7 @@
 			</clipPath>
 		</defs>
 
-		<g class="spin">
+		<g class="spin" bind:this={spinElement}>
 			<g class="wobble">
 				<circle class="record" cx="50" cy="50" r="45" />
 
@@ -52,7 +100,6 @@
 <style>
 	.spin {
 		transform-origin: 50% 50%;
-		animation: spin 3s linear infinite;
 	}
 
 	.wobble {
@@ -64,17 +111,8 @@
 		fill: #131313;
 	}
 
-	.paused * {
+	.paused .wobble {
 		animation-play-state: paused;
-	}
-
-	@keyframes spin {
-		from {
-			transform: rotate(0deg);
-		}
-		to {
-			transform: rotate(359deg);
-		}
 	}
 
 	@keyframes wobble {
