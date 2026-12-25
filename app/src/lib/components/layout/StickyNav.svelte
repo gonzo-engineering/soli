@@ -94,9 +94,9 @@
 	}
 	.sticky-nav-buttons {
 		display: flex;
-		justify-content: space-around;
+		justify-content: space-between;
 		align-items: center;
-		padding: 1rem;
+		padding: 1rem 2rem;
 	}
 	a {
 		display: flex;

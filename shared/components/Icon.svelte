@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { icons } from './icon-paths';
+	import { icons, CIRCLE_PATH, CIRCLE_VIEWBOX } from './icon-paths';
 
 	export type IconKey = keyof typeof icons;
 
@@ -9,6 +9,7 @@
 		color = 'currentColor',
 		filled = true,
 		outlined = false,
+		circled = false,
 		rotation = 0
 	}: {
 		key: IconKey;
@@ -16,25 +17,29 @@
 		color?: string;
 		filled?: boolean;
 		outlined?: boolean;
+		circled?: boolean;
 		rotation?: number;
 	} = $props();
 
-	const iconData = icons[key];
+	const iconData = $derived(icons[key]);
 	const drawOutline = $derived(outlined || !filled);
+	const viewBox = $derived(circled ? CIRCLE_VIEWBOX : iconData.viewBox);
+	const paths = $derived(circled ? [[CIRCLE_PATH, ...iconData.ds].join(' ')] : iconData.ds);
 </script>
 
 <svg
 	xmlns="http://www.w3.org/2000/svg"
 	height={size}
 	width={size}
-	viewBox={iconData.viewBox}
+	{viewBox}
 	style={`display: inline-block; overflow: visible; transform: rotate(${rotation}deg);`}
 	aria-label={key}
 	role="img"
 >
-	{#each iconData.ds as d}
+	{#each paths as d}
 		<path
 			{d}
+			fill-rule={circled ? 'evenodd' : 'nonzero'}
 			stroke-linecap="round"
 			stroke-linejoin="round"
 			fill={filled ? color : 'none'}

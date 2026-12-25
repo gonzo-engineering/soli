@@ -1,8 +1,12 @@
 <script lang="ts">
-	let { artworkUrl, isPaused }: { artworkUrl: string; isPaused: boolean } = $props();
+	let {
+		artworkUrl,
+		isPaused,
+		transitionName
+	}: { artworkUrl: string; isPaused: boolean; transitionName?: string } = $props();
 </script>
 
-<div class="record-container" class:paused={isPaused}>
+<div class="record-container" class:paused={isPaused} style:view-transition-name={transitionName}>
 	<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 		<defs>
 			<clipPath id="label-clip">

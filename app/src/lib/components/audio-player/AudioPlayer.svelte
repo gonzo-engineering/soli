@@ -14,7 +14,9 @@
 	import { setActiveSong, stopPlayback } from '$lib/utils/audio-playback';
 	import Logo from '../layout/Logo.svelte';
 	import TrackLikeButton from '../releases/TrackLikeButton.svelte';
+	import { tick } from 'svelte';
 	import { fade, slide } from 'svelte/transition';
+	import PlayerControls from './PlayerControls.svelte';
 	import SpinningRecord from './SpinningRecord.svelte';
 
 	let {
@@ -33,12 +35,14 @@
 		linkedArtists: ArtistHydrated[];
 	} = $props();
 
-	let fullPage = $state(false);
+	let fullPage = $state(true);
 	let audioElement: HTMLAudioElement | null = $state(null);
 	let charged = $state(false);
 	let paymentPopupVisible = $state(false);
 	let listenedSeconds = $state(0);
 	let lastTime = $state(0);
+	let currentTime = $state(0);
+	let duration = $state(0);
 
 	let artistIsLinkedToUser = $derived(
 		linkedArtists.some((linkedArtist) => linkedArtist.id === release.artist_id)
@@ -69,6 +73,82 @@
 		}
 	};
 
+	// The tracks played in order: a mixtape's, or else the release's
+	const siblingTracks = $derived(userState.activeMixtape?.tracks ?? release.tracks);
+	const currentIndex = $derived(siblingTracks.findIndex((sibling) => sibling.id === track.id));
+	const hasPrevious = $derived(currentIndex > 0);
+	const hasNext = $derived(currentIndex !== -1 && currentIndex < siblingTracks.length - 1);
+
+	// Starts the track before or after this one. False if there isn't one.
+	const playNeighbour = (offset: 1 | -1) => {
+		if (currentIndex === -1) return false;
+		const song = siblingTracks[currentIndex + offset];
+		if (!song) return false;
+		const mixtape = userState.activeMixtape;
+		const songRelease = mixtape ? mixtape.tracks[currentIndex + offset].release : release;
+		setActiveSong(song, songRelease, userBalance, userPayPerStream, mixtape ?? undefined);
+		return true;
+	};
+
+	const onEnded = () => {
+		if (!userState.autoPlay) return;
+		if (!playNeighbour(1)) userState.autoPlay = false;
+	};
+
+	const seekTo = (seconds: number) => {
+		if (audioElement) audioElement.currentTime = seconds;
+		currentTime = seconds;
+	};
+
+	const onNext = () => playNeighbour(1);
+	// Like most players: a few seconds in, "previous" goes back to the start of this track
+	const RESTART_AFTER_SECONDS = 3;
+	const onPrevious = () => {
+		if (currentTime > RESTART_AFTER_SECONDS || !hasPrevious) {
+			seekTo(0);
+		} else {
+			playNeighbour(-1);
+		}
+	};
+
+	// Where on the track the listener gets charged, if they carry on listening: what is left of the
+	// 30 seconds, on from where they are. Skipping ahead moves it along, as skipped time doesn't
+	// count. Nowhere once charged, on the artist's own tracks, or if the track is too short.
+	const chargeMarkerSeconds = $derived.by(() => {
+		if (charged || artistIsLinkedToUser || !Number.isFinite(duration) || duration <= 0) return null;
+		const at = currentTime + (STREAM_THRESHOLD_SECONDS - listenedSeconds);
+		return at < duration ? at : null;
+	});
+	const chargeMarkerPercent = $derived(
+		chargeMarkerSeconds === null ? null : (chargeMarkerSeconds / duration) * 100
+	);
+
+	const progressPercent = $derived(
+		Number.isFinite(duration) && duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0
+	);
+
+	const setExpanded = (expanded: boolean) => {
+		if (expanded === fullPage) return;
+		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!('startViewTransition' in document) || reduceMotion) {
+			fullPage = expanded;
+			return;
+		}
+		const transition = document.startViewTransition(async () => {
+			fullPage = expanded;
+			await tick();
+		});
+		// If the browser skips the animation (say, two elements ended up with the same name), the
+		// player has still changed; this just says why in the console
+		transition.ready.catch((reason) => console.warn('Player animation skipped:', reason));
+	};
+
+	const syncTime = () => {
+		if (!audioElement) return;
+		currentTime = audioElement.currentTime;
+		duration = audioElement.duration;
+	};
+
 	const showPaymentPopup = () => {
 		paymentPopupVisible = true;
 		setTimeout(() => {
@@ -83,6 +163,24 @@
 		const result = await commitPlay(userState.activeStreamSessionId);
 		return { success: result.success };
 	};
+
+	// Lets the lock screen and headphone buttons skip tracks too
+	$effect(() => {
+		if (!('mediaSession' in navigator)) return;
+		const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+			try {
+				navigator.mediaSession.setActionHandler(action, handler);
+			} catch {
+				// A browser that doesn't know this action
+			}
+		};
+		setHandler('previoustrack', hasPrevious ? onPrevious : null);
+		setHandler('nexttrack', hasNext ? onNext : null);
+		return () => {
+			setHandler('previoustrack', null);
+			setHandler('nexttrack', null);
+		};
+	});
 
 	$effect(() => {
 		if ('mediaSession' in navigator) {
@@ -161,6 +259,8 @@
 
 		listenedSeconds = 0;
 		lastTime = 0;
+		currentTime = 0;
+		duration = 0;
 		charged = false;
 
 		audioElement.removeEventListener('timeupdate', onTimeUpdate);
@@ -175,81 +275,96 @@
 <div
 	class="audio-player"
 	class:full-page={fullPage}
+	class:mini={!fullPage}
 	transition:slide={{ duration: 300, axis: 'y' }}
 >
+	{#if !fullPage}
+		<div class="progress-line" aria-hidden="true">
+			<div class="progress-line-fill" style:width="{progressPercent}%"></div>
+			{#if chargeMarkerPercent !== null}
+				<div class="progress-line-tick" style:left="{chargeMarkerPercent}%"></div>
+			{/if}
+		</div>
+	{/if}
 	{#if fullPage}
 		<Logo />
 		<h3>Now playing...</h3>
 		<SpinningRecord
 			artworkUrl={makeImageLink(release.artwork_ipfs_cid, 500)}
 			isPaused={userState.activeSongIsPaused}
+			transitionName="player-record"
 		/>
 	{/if}
 	<div class="mobile-wrapper" class:reverse-column={fullPage}>
 		{#if fullPage}
-			<div class="hidden-on-desktop">
-				<ButtonWrapper
-					label={fullPage ? 'Minimize player' : 'Expand player'}
-					onClickFunction={() => {
-						fullPage = !fullPage;
-					}}
-				>
-					<Icon key="chevron" size={36} />
-				</ButtonWrapper>
-			</div>
+			<ButtonWrapper label="Minimize player" onClickFunction={() => setExpanded(false)}>
+				<Icon key="chevron" size={36} />
+			</ButtonWrapper>
 		{/if}
 		<div class="essentials">
-			<div class="now-playing-info">
-				<div>
-					“{track.title}” by
-					<a href={`/artists/${release.artist_id}`} onclick={() => (fullPage = false)}
-						>{release.artist.name}</a
-					>
+			{#if fullPage}
+				<div class="now-playing-info">
+					<div class="track-text">
+						“{track.title}” by
+						<a href={`/artists/${release.artist_id}`} onclick={() => (fullPage = false)}
+							>{release.artist.name}</a
+						>
+					</div>
+					<TrackLikeButton trackID={track.id} />
 				</div>
-				<TrackLikeButton trackID={track.id} />
-				{#if !fullPage}
-					<ButtonWrapper
-						label={fullPage ? 'Minimize player' : 'Expand player'}
-						onClickFunction={() => {
-							fullPage = !fullPage;
-						}}
-					>
-						<Icon key="chevron" size={36} rotation={180} />
+			{:else}
+				<div class="mini-info">
+					<ButtonWrapper label="Expand player" onClickFunction={() => setExpanded(true)}>
+						<div class="now-playing-info">
+							<div class="track-text">
+								“{track.title}” by {release.artist.name}
+							</div>
+						</div>
 					</ButtonWrapper>
-				{/if}
-			</div>
+				</div>
+				<ButtonWrapper
+					label={userState.activeSongIsPaused ? 'Play' : 'Pause'}
+					onClickFunction={() => (userState.activeSongIsPaused = !userState.activeSongIsPaused)}
+				>
+					<div class="thumb">
+						<img
+							class="thumbnail"
+							src={makeImageLink(release.artwork_ipfs_cid, 200)}
+							alt=""
+							style:view-transition-name="player-record"
+						/>
+						<span class="thumb-icon">
+							<Icon key={userState.activeSongIsPaused ? 'play' : 'pause'} size={20} color="#fff" />
+						</span>
+					</div>
+				</ButtonWrapper>
+			{/if}
 			<audio
 				bind:this={audioElement}
 				bind:paused={userState.activeSongIsPaused}
-				ontimeupdate={onTimeUpdate}
-				class:hidden={!fullPage}
-				onended={() => {
-					if (userState.autoPlay) {
-						const siblingTracks = userState.activeMixtape?.tracks || release.tracks;
-						const currentSongIndex = siblingTracks.findIndex(
-							(track) => track.id === userState.activeSong?.id
-						);
-						if (currentSongIndex !== -1 && currentSongIndex < siblingTracks.length - 1) {
-							const nextSong = siblingTracks[currentSongIndex + 1];
-							const nextSongRelease = userState.activeMixtape
-								? userState.activeMixtape!.tracks.find((track) => track.id === nextSong.id)!.release
-								: release;
-							setActiveSong(
-								nextSong,
-								nextSongRelease,
-								userBalance,
-								userPayPerStream,
-								userState.activeMixtape ? userState.activeMixtape : undefined
-							);
-						} else {
-							userState.autoPlay = false;
-						}
-					}
+				ontimeupdate={() => {
+					syncTime();
+					onTimeUpdate();
 				}}
-				controls
+				ondurationchange={syncTime}
+				onloadedmetadata={syncTime}
+				onended={onEnded}
 				autoplay
-				controlsList="nodownload noplaybackrate"
 			></audio>
+			{#if fullPage}
+				<PlayerControls
+					paused={userState.activeSongIsPaused}
+					{currentTime}
+					{duration}
+					canGoPrevious={hasPrevious || currentTime > RESTART_AFTER_SECONDS}
+					canGoNext={hasNext}
+					onTogglePlay={() => (userState.activeSongIsPaused = !userState.activeSongIsPaused)}
+					{onPrevious}
+					{onNext}
+					onSeek={seekTo}
+					{chargeMarkerSeconds}
+				/>
+			{/if}
 		</div>
 	</div>
 </div>
@@ -276,6 +391,85 @@
 	}
 	h3 {
 		margin: 0;
+	}
+
+	/* The minimised player: one line, with a thin progress line along its top edge */
+	.audio-player.mini {
+		position: relative;
+		padding: 0.75rem 2rem 0;
+	}
+	.mini .mobile-wrapper {
+		gap: 0;
+	}
+	.mini .essentials {
+		flex-direction: row;
+		align-items: center;
+		/* justify-content: space-between; */
+		gap: 0.75rem;
+		width: 100%;
+	}
+	.mini .now-playing-info {
+		flex: 1;
+		min-width: 0;
+		justify-content: flex-start;
+		text-align: left;
+	}
+	.mini .track-text {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.track-text {
+		view-transition-name: player-title;
+	}
+	.thumb {
+		position: relative;
+		flex-shrink: 0;
+		width: 44px;
+		height: 44px;
+	}
+	.thumbnail {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+	/* A dimmed disc over the artwork, with the symbol for what tapping it does */
+	.thumb-icon {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 50%;
+		background: rgb(0 0 0 / 0.35);
+		pointer-events: none;
+	}
+	.progress-line {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 2px;
+		background: color-mix(in srgb, var(--color-text) 20%, transparent);
+	}
+	.progress-line-tick {
+		position: absolute;
+		top: 0;
+		width: 2px;
+		height: 4px;
+		transform: translateX(-50%);
+		background: var(--color-text);
+		opacity: 0.7;
+		transition: opacity 0.25s linear;
+	}
+
+	.progress-line-fill {
+		height: 100%;
+		background: var(--color-text);
+		transition: width 0.25s linear;
 	}
 	.full-page {
 		top: 0;
@@ -323,9 +517,6 @@
 		white-space: nowrap;
 		z-index: 2000;
 	}
-	.hidden {
-		display: none;
-	}
 	@media (min-width: 600px) {
 		.audio-player {
 			padding: 1rem;
@@ -336,9 +527,6 @@
 			text-align: center;
 			justify-content: space-evenly;
 			gap: 2rem;
-		}
-		.hidden-on-desktop {
-			display: none;
 		}
 	}
 </style>
