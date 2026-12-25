@@ -35,87 +35,128 @@
 
 <BreadcrumbLinks breadcrumbs={[{ link: '/releases', label: 'Releases' }]} />
 
-<div class="release-summary-card">
-	{#if isUpcoming}
-		<div class="upcoming-release-indicator">
-			Out {new Date(release.release_date).toLocaleDateString()}
-		</div>
-	{/if}
-	<div class="release-header">
-		<div>
-			<h2>{release.title}</h2>
-			<div>
-				<a href={`/artists/${release.artist_id}`}>{release.artist.name}</a>
+<div class="release-page">
+	<div class="release-top">
+		{#if isUpcoming}
+			<div class="upcoming-release-indicator">
+				Out {new Date(release.release_date).toLocaleDateString()}
 			</div>
-		</div>
-		{#if data.profileData}
-			<ReleaseLikeButton releaseId={release.id} />
 		{/if}
+		<div class="release-header">
+			<div>
+				<h2>{release.title}</h2>
+				<div>
+					<a href={`/artists/${release.artist_id}`}>{release.artist.name}</a>
+				</div>
+			</div>
+			{#if data.profileData}
+				<ReleaseLikeButton releaseId={release.id} />
+			{/if}
+		</div>
 	</div>
 
-	<ReleaseArtwork
-		name={release.title}
-		artist={release.artist.name}
-		imageSrc={makeImageLink(release.artwork_ipfs_cid, 500)}
-		loading="eager"
-	/>
+	<div class="release-left">
+		<ReleaseArtwork
+			name={release.title}
+			artist={release.artist.name}
+			imageSrc={makeImageLink(release.artwork_ipfs_cid, 500)}
+			loading="eager"
+		/>
 
-	{#if data.profileData && !isUpcoming}
-		<ButtonWrapper
-			label="Play full release"
-			onClickFunction={() => {
-				setActiveSong(
-					release.tracks[0],
-					release,
-					data.profileData.tokens_balance,
-					data.profileData.pay_per_stream
-				);
-				userState.autoPlay = true;
-			}}
-		>
-			<div class="play-full-release-button">
-				Play full {release.release_type === 'ep' ? 'EP' : release.release_type}
-			</div>
-		</ButtonWrapper>
-	{/if}
+		{#if data.profileData && !isUpcoming}
+			<ButtonWrapper
+				label="Play full release"
+				onClickFunction={() => {
+					setActiveSong(
+						release.tracks[0],
+						release,
+						data.profileData.tokens_balance,
+						data.profileData.pay_per_stream
+					);
+					userState.autoPlay = true;
+				}}
+			>
+				<div class="play-full-release-button">
+					Play full {release.release_type === 'ep' ? 'EP' : release.release_type}
+				</div>
+			</ButtonWrapper>
+		{/if}
 
-	{#if data.linkedArtists.find((artist) => artist.id === release.artist_id)}
-		<div class="linked-artist-indicator">
-			You will not be charged for streaming this release because you are linked to (or may even be)
-			the artist!
-		</div>
-	{/if}
-
-	<TracksTable
-		tracks={release.tracks.map((track) => ({
-			...track,
-			release,
-			artist: release.artist
-		}))}
-		userProfile={data.profileData}
-		releaseIsNotOutYet={new Date(release.release_date) > new Date()}
-	/>
-
-	<hr />
-
-	<div>
-		{#if !isUpcoming}
-			<div>
-				{formatReleaseType(release.release_type)} released {new Date(
-					release.release_date
-				).toLocaleDateString()}
+		{#if data.linkedArtists.find((artist) => artist.id === release.artist_id)}
+			<div class="linked-artist-indicator">
+				You will not be charged for streaming this release because you are linked to (or may even
+				be) the artist!
 			</div>
 		{/if}
-		<TagsGrid slugs={release.genres ?? []} type="genres" />
+
+		<div class="release-info">
+			{#if !isUpcoming}
+				<div>
+					{formatReleaseType(release.release_type)} released {new Date(
+						release.release_date
+					).toLocaleDateString()}
+				</div>
+			{/if}
+			<TagsGrid slugs={release.genres ?? []} type="genres" />
+		</div>
+	</div>
+
+	<div class="release-tracks">
+		<TracksTable
+			tracks={release.tracks.map((track) => ({
+				...track,
+				release,
+				artist: release.artist
+			}))}
+			userProfile={data.profileData}
+			releaseIsNotOutYet={new Date(release.release_date) > new Date()}
+		/>
 	</div>
 </div>
 
 <style>
-	.release-summary-card {
+	.release-page {
 		max-width: 600px;
+		display: grid;
+		gap: 1rem;
+	}
+	.release-top {
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
+	}
+	.release-left {
+		display: contents;
+	}
+	.release-tracks {
+		order: 1;
+	}
+	.release-info {
+		order: 2;
+		padding-top: 1rem;
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+	@media (min-width: 900px) {
+		.release-page {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+			gap: 1.5rem 3rem;
+			max-width: none;
+			align-items: start;
+		}
+		.release-top {
+			grid-column: 1 / -1;
+		}
+		.release-left {
+			display: flex;
+			flex-direction: column;
+			gap: 2rem;
+		}
+		.release-info {
+			padding-top: 0;
+			border-top: none;
+		}
 	}
 	.release-header {
 		display: flex;

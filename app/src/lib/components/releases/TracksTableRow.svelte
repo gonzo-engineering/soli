@@ -92,4 +92,9 @@
 			display: table-cell;
 		}
 	}
+	@media (min-width: 900px) {
+		td {
+			padding-block: 0.3rem;
+		}
+	}
 </style>
