@@ -25,6 +25,17 @@ export interface Track {
 	isrc?: string;
 }
 
+export type TrackArtistRole = 'featured';
+export type TrackArtistStatus = 'pending' | 'accepted' | 'declined';
+
+export interface TrackArtist {
+	track_id: string;
+	artist_id: string;
+	role: TrackArtistRole;
+	status: TrackArtistStatus;
+	created_at: string;
+}
+
 export interface Release {
 	id: string;
 	artist_id: string;

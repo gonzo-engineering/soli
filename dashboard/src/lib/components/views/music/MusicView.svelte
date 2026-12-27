@@ -5,7 +5,8 @@
 	import UploadTrackForm from '../../forms/UploadTrackForm.svelte';
 	import EditTrackForm from '../../forms/EditTrackForm.svelte';
 	import ReleaseInfo from './ReleaseInfo.svelte';
-	import type { Artist, ReleaseHydrated, Track } from '@soli/shared/types';
+	import CreditRequests from './CreditRequests.svelte';
+	import type { Artist, ArtistCredit, ReleaseHydrated, Track } from '@soli/shared/types';
 	import TrackInfo from './TrackInfo.svelte';
 	import { ButtonWrapper } from '@soli/shared/components';
 	import { getArtistReleases, getArtistTracks } from '$lib/remote-functions/artist.remote';
@@ -14,14 +15,18 @@
 		activeArtist,
 		activeArtistSongs,
 		activeArtistReleases,
+		activeArtistCredits,
 		onTrackDeleted,
-		onReleaseDeleted
+		onReleaseDeleted,
+		onCreditsChanged
 	}: {
 		activeArtist: Artist;
 		activeArtistSongs: Track[];
 		activeArtistReleases: ReleaseHydrated[];
+		activeArtistCredits: ArtistCredit[];
 		onTrackDeleted: () => void;
 		onReleaseDeleted: () => void;
+		onCreditsChanged: () => void;
 	} = $props();
 
 	type ActiveForm =
@@ -170,6 +175,16 @@
 					</Card>
 				{/each}
 			</div>
+			<div class="credits-list">
+				<CreditRequests
+					{activeArtist}
+					credits={activeArtistCredits}
+					onChanged={(message) => {
+						onCreditsChanged();
+						showNotice(message);
+					}}
+				/>
+			</div>
 		</div>
 	{/if}
 </div>
@@ -186,7 +201,6 @@
 		flex-direction: row;
 		justify-content: flex-start;
 		gap: 2rem;
-		max-width: 1000px;
 	}
 	.section-header {
 		display: flex;

@@ -1,3 +1,5 @@
+import type { TrackArtistRole, TrackArtistStatus } from '../types';
+
 export const APP_DOMAIN = 'https://soli.network';
 export const APP_LOCAL_PORT = 3000;
 
@@ -7,12 +9,8 @@ export const DASHBOARD_LOCAL_PORT = 3001;
 export const API_DOMAIN = 'https://api.soli.network';
 export const API_LOCAL_PORT = 3002;
 
-// Soli keeps the platform fee on each top-up in its Stripe balance. The fee on a top-up is only
-// accounted for this many days after the top-up, long enough for a refund to show up first.
 export const TOPUP_FEE_HOLD_DAYS = 7;
 
-// An artist is paid once their unpaid earnings reach this much (in pence). Below it they carry over
-// to the next weekly run, so small amounts don't each cost a payout fee.
 export const MIN_PAYOUT_PENCE = 1000;
 
 // Where an artist's Stripe account can be. Soli is a UK platform, and Stripe documents cross-border
@@ -68,6 +66,13 @@ export const TOP_UP_MIN_TOKENS = 30;
 export const TOP_UP_MAX_TOKENS = 1000;
 export const STREAM_THRESHOLD_SECONDS = 30;
 
+export const TRACK_ARTIST_ROLES: readonly TrackArtistRole[] = ['featured'];
+export const TRACK_ARTIST_STATUSES: readonly TrackArtistStatus[] = [
+	'pending',
+	'accepted',
+	'declined'
+];
+
 // What a listener may set as the price of one stream, in tokens
 export const PAY_PER_STREAM_MIN = 1;
 export const PAY_PER_STREAM_MAX = 5;
@@ -88,6 +93,7 @@ export const TABLES = {
 	artistsRich: 'artists_rich',
 	artistMembers: 'artist_members',
 	tracks: 'tracks',
+	trackArtists: 'track_artists',
 	trackKeys: 'track_keys',
 	playSessions: 'play_sessions',
 	tracksRich: 'tracks_hydrated',

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { apiRequest } from '$lib/authed-api';
 	import type { Track } from '@soli/shared/types';
+	import TrackCredits from './TrackCredits.svelte';
 	import { formatIsrc, normaliseIsrc, prettifyDuration } from '@soli/shared/utils';
 
 	const { track, onTrackUpdated }: { track: Track; onTrackUpdated: (message: string) => void } =
@@ -105,8 +106,12 @@
 		{/if}
 	{/if}
 
-	<button type="submit" class="default-button" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button>
+	<button type="submit" class="default-button" disabled={saving}
+		>{saving ? 'Saving...' : 'Save changes'}</button
+	>
 </form>
+
+<TrackCredits {track} />
 
 <style>
 	.details {
