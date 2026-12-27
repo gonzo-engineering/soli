@@ -18,7 +18,9 @@ export const GET: RequestHandler = async ({ params, request }) => {
 
 	const { data, error } = await supabase
 		.from(TABLES.trackArtists)
-		.select('artist_id, role, status, created_at, artist:artists(id, name)')
+		.select(
+			'artist_id, role, status, created_at, artist:artists!track_artists_artist_id_fkey(id, name)'
+		)
 		.eq('track_id', params.slug)
 		.order('created_at');
 	if (error) {

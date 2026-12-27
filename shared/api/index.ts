@@ -1,5 +1,6 @@
 import type {
 	Artist,
+	ArtistCredit,
 	ArtistHydrated,
 	CollectionHydrated,
 	Label,
@@ -11,6 +12,7 @@ import type {
 	StreamLog,
 	StripeConnectStatus,
 	Track,
+	TrackCredit,
 	TrackHydrated
 } from '../types';
 
@@ -111,6 +113,10 @@ export function createApiClient({
 		// Needs the artist's own access token
 		artistStripeStatus: (artistId: string) =>
 			get<StripeConnectStatus>(`/artists/${artistId}/stripe`),
+		// The tracks other artists have credited this artist on. Needs the artist's own access token.
+		artistCredits: (artistId: string) => get<ArtistCredit[]>(`/artists/${artistId}/credits`),
+		// The other artists credited on a track. Needs the access token of the track's own artist.
+		trackCredits: (trackId: string) => get<TrackCredit[]>(`/tracks/${trackId}/artists`),
 
 		user: {
 			profile: (id: string) => get<Listener>(`/users/${id}`),

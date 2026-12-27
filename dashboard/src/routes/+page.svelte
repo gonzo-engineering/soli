@@ -6,6 +6,7 @@
 	import PayoutsView from '$lib/components/views/payouts/PayoutsView.svelte';
 	import MusicView from '$lib/components/views/music/MusicView.svelte';
 	import { getArtistReleases, getArtistTracks } from '$lib/remote-functions/artist.remote';
+	import { getArtistCredits } from '$lib/remote-functions/credits.remote';
 	import { getArtistStreams } from '$lib/remote-functions/stats.remote';
 	import LabelView from '$lib/components/views/label/LabelView.svelte';
 	import { APP_BASE } from '$lib/config';
@@ -27,6 +28,7 @@
 	let activeArtistSongs = $derived(activeArtist ? await getArtistTracks(activeArtist.id) : []);
 	let activeArtistReleases = $derived(activeArtist ? await getArtistReleases(activeArtist.id) : []);
 	let activeArtistStreams = $derived(activeArtist ? await getArtistStreams(activeArtist.id) : []);
+	let activeArtistCredits = $derived(activeArtist ? await getArtistCredits(activeArtist.id) : []);
 </script>
 
 <svelte:head>
@@ -41,8 +43,10 @@
 				{activeArtist}
 				{activeArtistSongs}
 				{activeArtistReleases}
+				{activeArtistCredits}
 				onReleaseDeleted={() => getArtistReleases(activeArtist!.id).refresh()}
 				onTrackDeleted={() => getArtistTracks(activeArtist!.id).refresh()}
+				onCreditsChanged={() => getArtistCredits(activeArtist!.id).refresh()}
 			/>
 		{:else if dashboardState.activeSection === 'profile'}
 			<ProfileView {activeArtist} />
